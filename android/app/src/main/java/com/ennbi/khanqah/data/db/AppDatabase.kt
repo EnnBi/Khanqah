@@ -10,7 +10,7 @@ import com.ennbi.khanqah.data.db.entities.CategoryEntity
 import com.ennbi.khanqah.data.db.entities.ContentEntity
 import com.ennbi.khanqah.data.db.entities.SentQuestionEntity
 
-@Database(entities = [ContentEntity::class, CategoryEntity::class, SentQuestionEntity::class], version = 5)
+@Database(entities = [ContentEntity::class, CategoryEntity::class, SentQuestionEntity::class], version = 6)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun contentDao(): ContentDao
     abstract fun categoryDao(): CategoryDao
@@ -27,10 +27,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Recording date on cached content (nullable, like credit above, so old rows stay valid).
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE content ADD COLUMN recordedOn TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(context, AppDatabase::class.java, "khanqah.db")
-                    .addMigrations(MIGRATION_4_5)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration()
                     .build().also { INSTANCE = it }
             }

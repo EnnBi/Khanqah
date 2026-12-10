@@ -18,4 +18,5 @@ data class ContentEntity(
     val cachedAt: Long = System.currentTimeMillis(),
     val creditEn: String? = null,
     val creditUr: String? = null,
+    val recordedOn: String? = null, // "yyyy-MM-dd": the day it was recorded
 )

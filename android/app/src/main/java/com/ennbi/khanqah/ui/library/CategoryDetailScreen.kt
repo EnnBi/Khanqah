@@ -70,7 +70,7 @@ fun CategoryDetailScreen(
             (info.visibleItemsInfo.lastOrNull()?.index ?: -1) to info.totalItemsCount
         }.collect { (last, total) -> if (total > 0 && last >= total - 5) viewModel.loadMore() }
     }
-    val canFilter = categoryChoices.size > 1 || speakerChoices.size > 1 || filter.facetCount > 0
+    val canFilter = true // sort order is always available
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // ── Gold / cream header zone ──

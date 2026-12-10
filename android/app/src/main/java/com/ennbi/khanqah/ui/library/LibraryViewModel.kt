@@ -33,7 +33,7 @@ class LibraryViewModel(
 
     /** Server-side search over the whole library, paged; the cached results above are the offline fallback. */
     val search = PagedSearch(viewModelScope) { f, offset, limit ->
-        contentRepo.searchPage(f.query, f.categoryId, f.speakerKey, offset, limit)
+        contentRepo.searchPage(f.query, f.categoryId, f.speakerKey, f.sort, offset, limit)
     }
     fun loadMore() = search.loadMore()
 

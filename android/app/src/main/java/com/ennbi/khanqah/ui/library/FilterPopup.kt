@@ -55,6 +55,7 @@ fun FilterDialog(
     val isUrdu = LocalIsUrdu.current
     var categoryId by remember { mutableStateOf(filter.categoryId) }
     var speakerKey by remember { mutableStateOf(filter.speakerKey) }
+    var sort by remember { mutableStateOf(filter.sort) }
     val muted = MaterialTheme.colorScheme.secondary
 
     Dialog(onDismissRequest = onDismiss) {
@@ -98,16 +99,37 @@ fun FilterDialog(
                     )
                 }
 
+                Spacer(Modifier.height(16.dp))
+                val fontFamily = if (isUrdu) NastaleeqFontFamily else null
+                Text(
+                    tr(isUrdu, "SORT BY", "ترتیب"),
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.06.sp),
+                    color = muted,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        ContentSort.NEWEST to tr(isUrdu, "Newest first", "نئے پہلے"),
+                        ContentSort.OLDEST to tr(isUrdu, "Oldest first", "پرانے پہلے"),
+                    ).forEach { (option, label) ->
+                        FilterChip(
+                            selected = sort == option,
+                            onClick = { sort = option },
+                            label = { Text(label, fontFamily = fontFamily) },
+                        )
+                    }
+                }
+
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
-                        onClick = { onApply(filter.copy(categoryId = null, speakerKey = null)) },
+                        onClick = { onApply(filter.copy(categoryId = null, speakerKey = null, sort = ContentSort.NEWEST)) },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, muted.copy(alpha = 0.3f)),
                     ) { Text(tr(isUrdu, "Clear", "صاف کریں"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) }
                     Button(
-                        onClick = { onApply(filter.copy(categoryId = categoryId, speakerKey = speakerKey)) },
+                        onClick = { onApply(filter.copy(categoryId = categoryId, speakerKey = speakerKey, sort = sort)) },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),

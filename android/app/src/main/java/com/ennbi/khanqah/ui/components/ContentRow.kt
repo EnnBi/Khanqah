@@ -15,21 +15,8 @@ import com.ennbi.khanqah.data.db.entities.ContentEntity
 import com.ennbi.khanqah.data.model.Progress
 import com.ennbi.khanqah.ui.theme.NastaleeqFontFamily
 import com.ennbi.khanqah.ui.utils.LocalIsUrdu
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val majalisDateFmt = DateTimeFormatter
-    .ofPattern("d MMM yyyy  ·  h:mm a", Locale.ENGLISH)
-    .withZone(ZoneId.systemDefault())
-
-private fun formatMajalisDate(iso: String): String = try {
-    // DB sends "2026-05-23 23:18:22.534163+00" — normalize space→T for Instant.parse
-    majalisDateFmt.format(Instant.parse(iso.replace(" ", "T").let {
-        if (it.contains("+") || it.endsWith("Z")) it else "${it}Z"
-    }))
-} catch (_: Exception) { "" }
+import com.ennbi.khanqah.ui.utils.formatDay
+import com.ennbi.khanqah.ui.utils.recordedDay
 
 @Composable
 fun ContentRow(
@@ -89,10 +76,15 @@ fun ContentRow(
                             )
                         }
                     }
-                    val dateLabel = if (item.type.equals("majalis", ignoreCase = true) && item.createdAt.isNotBlank())
-                        formatMajalisDate(item.createdAt) else ""
+                    // The day it was recorded, not uploaded. Majalis are named by their date alone.
+                    val dateLabel = formatDay(item.recordedDay())
+                    val subtitle = when {
+                        dateLabel.isBlank() -> item.type.uppercase()
+                        item.type.equals("majalis", ignoreCase = true) -> dateLabel
+                        else -> "${item.type.uppercase()}  ·  $dateLabel"
+                    }
                     Text(
-                        if (dateLabel.isNotBlank()) dateLabel else item.type.uppercase(),
+                        subtitle,
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.06.sp),
                         color = MaterialTheme.colorScheme.secondary,
                     )

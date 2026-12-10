@@ -3,17 +3,26 @@ package com.ennbi.khanqah.ui.library
 import com.ennbi.khanqah.data.db.entities.CategoryEntity
 import com.ennbi.khanqah.data.db.entities.ContentEntity
 import com.ennbi.khanqah.data.model.ContentFacets
+import com.ennbi.khanqah.ui.utils.recordedDay
 
-/** Search text plus the two popup filters. `speakerKey == OTHER_SPEAKER_KEY` means "no speaker". */
+/** Order of a list, by the day each recording was made (not the day it was uploaded). */
+enum class ContentSort { NEWEST, OLDEST }
+
+/**
+ * Search text plus the popup filters and sort order. `speakerKey == OTHER_SPEAKER_KEY` means
+ * "no speaker". Oldest-first counts as active: the phone only caches the newest items, so the
+ * server has to supply the other end of the library.
+ */
 data class ContentFilter(
     val query: String = "",
     val categoryId: String? = null,
     val speakerKey: String? = null,
+    val sort: ContentSort = ContentSort.NEWEST,
 ) {
-    val isActive get() = query.isNotBlank() || categoryId != null || speakerKey != null
+    val isActive get() = query.isNotBlank() || categoryId != null || speakerKey != null || sort != ContentSort.NEWEST
 
-    /** How many popup filters are on (the search text isn't counted); drives the dot on the icon. */
-    val facetCount get() = listOfNotNull(categoryId, speakerKey).size
+    /** How many popup options are on (the search text isn't counted); drives the dot on the icon. */
+    val facetCount get() = listOfNotNull(categoryId, speakerKey).size + if (sort != ContentSort.NEWEST) 1 else 0
 }
 
 data class SpeakerOption(val key: String, val label: String)
@@ -37,11 +46,15 @@ private fun ContentEntity.speakerLabel(isUrdu: Boolean): String {
     }
 }
 
+/** Filters a list that is already newest first (the cache is), and flips it for oldest first. */
 fun List<ContentEntity>.applyFilter(f: ContentFilter): List<ContentEntity> = filter { c ->
     (f.query.isBlank() || listOf(c.titleEn, c.titleUr, c.creditEn.orEmpty(), c.creditUr.orEmpty())
         .any { it.contains(f.query.trim(), ignoreCase = true) }) &&
         (f.categoryId == null || c.categoryId == f.categoryId) &&
         (f.speakerKey == null || c.speakerKey().equals(f.speakerKey, ignoreCase = true))
+}.let { matches ->
+    if (f.sort == ContentSort.OLDEST) matches.sortedWith(compareBy<ContentEntity> { it.recordedDay() }.thenBy { it.createdAt })
+    else matches
 }
 
 /** Distinct speakers in [items], named in the listener's language; "Other" (no speaker) goes last. */

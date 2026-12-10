@@ -5,6 +5,7 @@ import com.ennbi.khanqah.data.db.AppDatabase
 import com.ennbi.khanqah.data.db.entities.ContentEntity
 import com.ennbi.khanqah.data.model.Content
 import com.ennbi.khanqah.data.model.ContentFacets
+import com.ennbi.khanqah.ui.library.ContentSort
 import kotlinx.coroutines.flow.Flow
 
 class ContentRepository(private val api: ApiService, private val db: AppDatabase) {
@@ -15,10 +16,11 @@ class ContentRepository(private val api: ApiService, private val db: AppDatabase
 
     /** One page of server-side search results. Not cached: it's a transient view of the library. */
     suspend fun searchPage(
-        q: String?, categoryId: String?, speaker: String?, offset: Int, limit: Int,
+        q: String?, categoryId: String?, speaker: String?, sort: ContentSort, offset: Int, limit: Int,
     ): List<ContentEntity> =
         (api.listContent(
             categoryId = categoryId, q = q?.trim()?.ifEmpty { null }, speaker = speaker,
+            sort = if (sort == ContentSort.OLDEST) "oldest" else null,
             limit = limit, offset = offset,
         ) ?: emptyList()).map { it.toEntity() }
 
@@ -52,7 +54,7 @@ class ContentRepository(private val api: ApiService, private val db: AppDatabase
         id = id, titleEn = titleEn, titleUr = titleUr, mediaUrl = mediaUrl,
         thumbnailUrl = thumbnailUrl, type = type, categoryId = categoryId,
         isVideo = isVideo, duration = duration, createdAt = createdAt ?: "",
-        creditEn = creditEn, creditUr = creditUr,
+        creditEn = creditEn, creditUr = creditUr, recordedOn = recordedOn,
     )
 
     private fun ContentEntity.toContent() = Content(
@@ -60,6 +62,6 @@ class ContentRepository(private val api: ApiService, private val db: AppDatabase
         mediaUrl = mediaUrl, thumbnailUrl = thumbnailUrl, duration = duration,
         isVideo = isVideo, type = type, categoryId = categoryId,
         topics = null, createdAt = createdAt,
-        creditEn = creditEn, creditUr = creditUr,
+        creditEn = creditEn, creditUr = creditUr, recordedOn = recordedOn,
     )
 }

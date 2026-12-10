@@ -6,10 +6,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ContentDao {
-    @Query("SELECT * FROM content ORDER BY createdAt DESC")
+    // Newest recording first; rows without a recording date yet sort by the day they were uploaded.
+    @Query("SELECT * FROM content ORDER BY COALESCE(NULLIF(recordedOn, ''), substr(createdAt, 1, 10)) DESC, createdAt DESC")
     fun observeAll(): Flow<List<ContentEntity>>
 
-    @Query("SELECT * FROM content WHERE categoryId = :categoryId ORDER BY createdAt DESC")
+    @Query("SELECT * FROM content WHERE categoryId = :categoryId ORDER BY COALESCE(NULLIF(recordedOn, ''), substr(createdAt, 1, 10)) DESC, createdAt DESC")
     fun observeByCategory(categoryId: String): Flow<List<ContentEntity>>
 
     @Query("SELECT * FROM content WHERE id = :id LIMIT 1")

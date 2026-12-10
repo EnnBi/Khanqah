@@ -19,6 +19,7 @@ interface ApiService {
         @Query("category_id") categoryId: String? = null,
         @Query("q") q: String? = null,
         @Query("speaker") speaker: String? = null,
+        @Query("sort") sort: String? = null,
         @Query("limit") limit: Int? = null,
         @Query("offset") offset: Int? = null,
     ): List<Content>?

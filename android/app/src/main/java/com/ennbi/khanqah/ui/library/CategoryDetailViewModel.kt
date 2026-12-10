@@ -25,7 +25,7 @@ class CategoryDetailViewModel(
 
     /** Server-side search within this category (used while a search or filter is active). */
     val search = PagedSearch(viewModelScope) { f, offset, limit ->
-        contentRepo.searchPage(f.query, f.categoryId ?: categoryId, f.speakerKey, offset, limit)
+        contentRepo.searchPage(f.query, f.categoryId ?: categoryId, f.speakerKey, f.sort, offset, limit)
     }
     fun setFilter(f: ContentFilter) = search.setFilter(f)
     fun loadMore() = search.loadMore()

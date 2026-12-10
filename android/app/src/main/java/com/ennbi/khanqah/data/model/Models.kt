@@ -25,6 +25,7 @@ data class Content(
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("credit_en") val creditEn: String? = null,
     @SerializedName("credit_ur") val creditUr: String? = null,
+    @SerializedName("recorded_on") val recordedOn: String? = null,
 )
 
 data class SpeakerFacet(

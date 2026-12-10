@@ -40,7 +40,15 @@ import com.ennbi.khanqah.data.model.Topic
 import com.ennbi.khanqah.ui.components.TypeIconSquare
 import com.ennbi.khanqah.ui.theme.CrimsonProFontFamily
 import com.ennbi.khanqah.ui.utils.LocalIsUrdu
+import com.ennbi.khanqah.ui.utils.dayOf
+import com.ennbi.khanqah.ui.utils.formatDay
 import kotlinx.coroutines.delay
+
+/** "10 Dec 2026" for the day the recording was made (the upload day if it was never dated). */
+private fun recordedLabel(recordedOn: String?, createdAt: String?): String = formatDay(dayOf(recordedOn) ?: dayOf(createdAt))
+
+private fun typeAndDate(type: String, recorded: String): String =
+    if (recorded.isBlank()) type.uppercase() else "${type.uppercase()}  ·  $recorded"
 
 private fun detectIsVideo(isVideoFlag: Boolean, type: String, url: String): Boolean {
     if (isVideoFlag) return true
@@ -103,6 +111,7 @@ fun PlayerScreen(
                 player = p,
                 title = if (isUrdu && item.titleUr.isNotBlank()) item.titleUr else item.titleEn,
                 type = item.type,
+                recorded = recordedLabel(item.recordedOn, item.createdAt),
                 description = item.descriptionEn,
                 topics = item.topics,
                 onBack = onBack,
@@ -112,6 +121,7 @@ fun PlayerScreen(
                 player = p,
                 title = if (isUrdu && item.titleUr.isNotBlank()) item.titleUr else item.titleEn,
                 type = item.type,
+                recorded = recordedLabel(item.recordedOn, item.createdAt),
                 onBack = onBack,
             )
         }
@@ -127,6 +137,7 @@ private fun VideoPlayerScreen(
     player: ExoPlayer,
     title: String,
     type: String,
+    recorded: String,
     description: String?,
     topics: List<Topic>?,
     onBack: () -> Unit,
@@ -195,7 +206,7 @@ private fun VideoPlayerScreen(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        type.uppercase(),
+                        typeAndDate(type, recorded),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.08.sp),
                         color = gold,
                     )
@@ -259,6 +270,7 @@ private fun AudioFullScreen(
     player: ExoPlayer,
     title: String,
     type: String,
+    recorded: String,
     onBack: () -> Unit,
 ) {
     var positionMs  by remember { mutableLongStateOf(0L) }
@@ -336,7 +348,7 @@ private fun AudioFullScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                type.uppercase(),
+                typeAndDate(type, recorded),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.1.sp),
                 color = gold.copy(alpha = 0.65f),
             )
