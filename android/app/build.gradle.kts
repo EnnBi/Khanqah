@@ -21,8 +21,8 @@ android {
         applicationId = "com.ennbi.khanqah"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "2.0.9"
+        versionCode = 11
+        versionName = "2.0.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

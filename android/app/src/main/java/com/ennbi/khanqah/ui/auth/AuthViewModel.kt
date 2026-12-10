@@ -28,6 +28,8 @@ class AuthViewModel(private val repo: AuthRepository) : ViewModel() {
             val msg = when {
                 e.message?.contains("429") == true -> "Too many attempts. Try again in 10 minutes."
                 e.message?.contains("400") == true -> "Invalid phone number."
+                e.message?.contains("502") == true || e.message?.contains("503") == true ->
+                    "The SMS service is unavailable right now. Please try again shortly."
                 else -> "Failed to send OTP. Check your connection."
             }
             _state.value = AuthState.Error(msg)
@@ -42,6 +44,8 @@ class AuthViewModel(private val repo: AuthRepository) : ViewModel() {
         } catch (e: Exception) {
             val msg = when {
                 e.message?.contains("401") == true -> "Invalid OTP. Please try again."
+                e.message?.contains("502") == true || e.message?.contains("503") == true ->
+                    "The SMS service is unavailable right now. Please try again shortly."
                 else -> "Verification failed. Check your connection."
             }
             _state.value = AuthState.Error(msg)

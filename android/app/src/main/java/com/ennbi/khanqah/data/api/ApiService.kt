@@ -4,10 +4,10 @@ import com.ennbi.khanqah.data.model.*
 import retrofit2.http.*
 
 interface ApiService {
-    @POST("auth/otp/send")
+    @POST("auth/msg91/send")
     suspend fun sendOtp(@Body body: Map<String, String>): Map<String, String>
 
-    @POST("auth/otp/verify")
+    @POST("auth/msg91/verify")
     suspend fun verifyOtp(@Body body: Map<String, String>): AuthResponse
 
     @POST("auth/refresh")
