@@ -3,11 +3,17 @@ import { api } from '../../api/client'
 import { useCategories } from '../../hooks/useCategories'
 
 
+// Today's date on the admin's own calendar, as the server stores it (yyyy-MM-dd).
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export default function Upload() {
   const { data: categories } = useCategories()
   const fileRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
-  const [form, setForm] = useState({ title_en: '', title_ur: '', type: '', category_id: '', is_video: false })
+  const [form, setForm] = useState({ title_en: '', title_ur: '', type: '', category_id: '', is_video: false, recorded_on: localToday() })
   const [progress, setProgress] = useState(0)
   const [status, setStatus] = useState<'idle' | 'uploading' | 'saving' | 'done' | 'error'>('idle')
   const [error, setError] = useState('')
@@ -80,6 +86,17 @@ export default function Upload() {
           <option value="">Select category</option>
           {categories?.map((c: any) => <option key={c.id} value={c.id}>{c.name_en}</option>)}
         </select>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem', color: 'var(--fg-muted)' }}>
+          Recording / session date
+          <input
+            type="date"
+            value={form.recorded_on}
+            max={localToday()}
+            onChange={e => e.target.value && setForm(f => ({ ...f, recorded_on: e.target.value }))}
+            style={inputStyle}
+          />
+          <span>Shown with the recording and used to sort it. No need to put the date in the title.</span>
+        </label>
       </div>
 
       {/* Progress */}
