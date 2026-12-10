@@ -238,6 +238,7 @@ type Content struct {
 	UploadedBy    pgtype.UUID        `json:"uploaded_by"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	RecordedOn    pgtype.Date        `json:"recorded_on"`
 }
 
 type DeviceKey struct {

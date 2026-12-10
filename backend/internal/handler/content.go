@@ -32,6 +32,7 @@ var validContentTypes = map[dbgen.ContentType]bool{
 //	@Param			category_id	query	string	false	"Category UUID"
 //	@Param			limit		query	int		false	"Max results (default 20, max 100)"
 //	@Param			offset		query	int		false	"Pagination offset"
+//	@Param			sort		query	string	false	"newest (default) or oldest, by recording date"
 //	@Success		200	{array}		object
 //	@Failure		400	{object}	errorResponse
 //	@Router			/content [get]
@@ -63,7 +64,7 @@ func ListContent(pool *pgxpool.Pool) http.HandlerFunc {
 				return
 			}
 			rows, err := q.SearchContent(r.Context(), dbgen.SearchContentParams{
-				Type: s.Type, CategoryID: s.CategoryID, Q: s.Q, Speaker: s.Speaker,
+				Type: s.Type, CategoryID: s.CategoryID, Q: s.Q, Speaker: s.Speaker, Oldest: s.Oldest,
 				Lim: s.Limit, Off: s.Offset,
 			})
 			if err != nil {

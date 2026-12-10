@@ -21,6 +21,7 @@ type contentSearch struct {
 	CategoryID pgtype.UUID
 	Q          *string // nil = no text search
 	Speaker    *string // nil = any; pointer to "" = items with no speaker
+	Oldest     bool    // sort=oldest: earliest recording date first (default newest first)
 	Limit      int32
 	Offset     int32
 }
@@ -28,7 +29,7 @@ type contentSearch struct {
 // hasSearchParams reports whether the request uses the new search/speaker filters.
 // Plain list requests keep their original code path untouched.
 func hasSearchParams(v url.Values) bool {
-	return strings.TrimSpace(v.Get("q")) != "" || v.Has("speaker")
+	return strings.TrimSpace(v.Get("q")) != "" || v.Has("speaker") || v.Has("sort")
 }
 
 // pageParams reads limit (default 20, max 100) and offset (default 0).
@@ -68,6 +69,13 @@ func parseContentSearch(v url.Values) (contentSearch, error) {
 	if v.Has("speaker") {
 		sp := strings.TrimSpace(v.Get("speaker"))
 		s.Speaker = &sp
+	}
+	switch v.Get("sort") {
+	case "", "newest":
+	case "oldest":
+		s.Oldest = true
+	default:
+		return s, errors.New("invalid sort parameter")
 	}
 	return s, nil
 }

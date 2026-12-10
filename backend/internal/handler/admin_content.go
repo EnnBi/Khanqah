@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -43,6 +44,12 @@ func CreateContent(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFunc {
 			return
 		}
 		req.UploadedBy = uploaderID
+		recordedOn, err := resolveRecordedOn(req.RecordedOn, time.Now())
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		req.RecordedOn = recordedOn
 		req.CreditEn = speakerPtrOrDefault(req.CreditEn, defaultSpeakerEn)
 		req.CreditUr = speakerPtrOrDefault(req.CreditUr, defaultSpeakerUr)
 
@@ -77,11 +84,15 @@ func mergeContentUpdate(existing dbgen.Content, body io.Reader) (dbgen.UpdateCon
 		Duration:      existing.Duration,
 		FileSize:      existing.FileSize,
 		IsVideo:       existing.IsVideo,
+		RecordedOn:    existing.RecordedOn,
 	}
 	if err := json.NewDecoder(body).Decode(&req); err != nil {
 		return req, err
 	}
 	req.ID = existing.ID // never taken from the body
+	if !req.RecordedOn.Valid {
+		req.RecordedOn = existing.RecordedOn // a null in the body must not erase the date
+	}
 	return req, nil
 }
 
@@ -117,6 +128,10 @@ func UpdateContent(pool *pgxpool.Pool) http.HandlerFunc {
 		req, err := mergeContentUpdate(existing, r.Body)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "invalid body")
+			return
+		}
+		if req.RecordedOn, err = resolveRecordedOn(req.RecordedOn, time.Now()); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		row, err := q.UpdateContent(r.Context(), req)
