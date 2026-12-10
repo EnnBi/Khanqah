@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.khanqah.admin.data.model.Category
 import com.khanqah.admin.data.model.Content
+import com.khanqah.admin.ui.common.RecordingDateField
+import com.khanqah.admin.ui.common.display
+import com.khanqah.admin.ui.common.parseRecordedOn
+import java.time.LocalDate
 import com.khanqah.admin.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,13 +33,14 @@ fun ContentListScreen(
     items: List<Content>,
     categories: List<Category>,
     onDelete: (String) -> Unit,
-    onUpdate: (id: String, titleEn: String, titleUr: String, categoryId: String) -> Unit,
+    onUpdate: (id: String, titleEn: String, titleUr: String, categoryId: String, recordedOn: String) -> Unit,
     onUploadClick: () -> Unit,
 ) {
     var expandedId     by remember { mutableStateOf<String?>(null) }
     var editTitleEn    by remember { mutableStateOf("") }
     var editTitleUr    by remember { mutableStateOf("") }
     var editCategoryId by remember { mutableStateOf("") }
+    var editRecordedOn by remember { mutableStateOf(LocalDate.now()) }
     var confirmDelete  by remember { mutableStateOf<Content?>(null) }
 
     confirmDelete?.let { item ->
@@ -106,6 +111,7 @@ fun ContentListScreen(
                                     editTitleEn    = item.titleEn
                                     editTitleUr    = item.titleUr
                                     editCategoryId = item.categoryId
+                                    editRecordedOn = parseRecordedOn(item.recordedOn) ?: LocalDate.now()
                                 }
                             }
                             .padding(14.dp),
@@ -113,7 +119,8 @@ fun ContentListScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(item.titleEn, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = AdminCream)
-                            Text("$categoryName · ${item.type}", style = MaterialTheme.typography.bodySmall, color = AdminCreamMuted)
+                            val recorded = parseRecordedOn(item.recordedOn)?.display()
+                            Text(listOfNotNull(categoryName, item.type, recorded).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = AdminCreamMuted)
                         }
                         Icon(
                             if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -155,6 +162,10 @@ fun ContentListScreen(
                                     }
                                 }
                             }
+                            if (item.type != "book") {
+                                Spacer(Modifier.height(8.dp))
+                                RecordingDateField(date = editRecordedOn, onChange = { editRecordedOn = it }, colors = fieldColors)
+                            }
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
@@ -163,7 +174,7 @@ fun ContentListScreen(
                                     border   = androidx.compose.foundation.BorderStroke(1.dp, AdminCoral),
                                 ) { Text("Delete", color = AdminCoral) }
                                 Button(
-                                    onClick  = { onUpdate(item.id, editTitleEn, editTitleUr, editCategoryId); expandedId = null },
+                                    onClick  = { onUpdate(item.id, editTitleEn, editTitleUr, editCategoryId, editRecordedOn.toString()); expandedId = null },
                                     modifier = Modifier.weight(1f),
                                     colors   = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminOnGold),
                                 ) { Text("Save", fontWeight = FontWeight.SemiBold) }

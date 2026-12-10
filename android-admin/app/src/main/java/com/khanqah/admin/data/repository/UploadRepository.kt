@@ -26,6 +26,7 @@ class UploadRepository(private val api: AdminApiService, private val context: Co
         type: String,
         categoryId: String,
         isVideo: Boolean,
+        recordedOn: String,
         onProgress: (Int) -> Unit,
     ): Content = withContext(Dispatchers.IO) {
         val urlResp = api.getUploadUrl(mapOf("filename" to filename, "content_type" to mimeType))
@@ -70,6 +71,7 @@ class UploadRepository(private val api: AdminApiService, private val context: Co
             "category_id" to categoryId,
             "media_url" to urlResp.cdnUrl,
             "is_video" to isVideo,
+            "recorded_on" to recordedOn,
             "file_size" to bytes.size,
         ))
     }

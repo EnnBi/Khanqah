@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.khanqah.admin.data.model.Category
 import com.khanqah.admin.ui.common.DEFAULT_SPEAKER_EN
 import com.khanqah.admin.ui.common.DEFAULT_SPEAKER_UR
+import com.khanqah.admin.ui.common.RecordingDateField
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +35,8 @@ fun UploadScreen(viewModel: UploadViewModel, categories: List<Category>) {
     var type by remember { mutableStateOf("bayan") }
     var categoryId by remember { mutableStateOf("") }
     var isVideo by remember { mutableStateOf(false) }
+    // The day the recording was made; today unless the admin is uploading an older one.
+    var recordedOn by remember { mutableStateOf(LocalDate.now()) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
@@ -51,6 +55,7 @@ fun UploadScreen(viewModel: UploadViewModel, categories: List<Category>) {
             Toast.makeText(context, "Uploaded successfully", Toast.LENGTH_LONG).show()
             fileUri = null; fileName = ""; mimeType = ""; isVideo = false
             titleEn = ""; titleUr = ""; creditEn = ""; creditUr = ""; categoryId = ""
+            recordedOn = LocalDate.now()
             viewModel.reset()
         }
     }
@@ -103,6 +108,18 @@ fun UploadScreen(viewModel: UploadViewModel, categories: List<Category>) {
         }
         Spacer(Modifier.height(8.dp))
 
+        // Books are not recordings; they keep today's date and the field stays out of the way.
+        if (type != "book") {
+            RecordingDateField(date = recordedOn, onChange = { recordedOn = it })
+            Text(
+                "Shown with the recording and used to sort it. No need to put the date in the title.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
         var catExpanded by remember { mutableStateOf(false) }
         val selectedCat = categories.find { it.id == categoryId }
         ExposedDropdownMenuBox(expanded = catExpanded, onExpandedChange = { catExpanded = it }) {
@@ -134,7 +151,8 @@ fun UploadScreen(viewModel: UploadViewModel, categories: List<Category>) {
         Button(
             onClick = {
                 fileUri?.let { uri ->
-                    viewModel.upload(uri, fileName, mimeType, titleEn, titleUr, creditEn.trim(), creditUr.trim(), type, categoryId, isVideo)
+                    viewModel.upload(uri, fileName, mimeType, titleEn, titleUr, creditEn.trim(), creditUr.trim(), type, categoryId, isVideo,
+                        (if (type == "book") LocalDate.now() else recordedOn).toString())
                 }
             },
             enabled = fileUri != null && titleEn.isNotBlank() && categoryId.isNotBlank()
