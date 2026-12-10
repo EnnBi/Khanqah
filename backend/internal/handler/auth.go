@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
@@ -156,63 +157,7 @@ func VerifyOTP(pool *pgxpool.Pool) http.HandlerFunc {
 			}
 		}
 
-		user, err := q.GetUserByPhone(r.Context(), req.Phone)
-		if err != nil {
-			user, err = q.CreateUser(r.Context(), dbgen.CreateUserParams{
-				Phone:       req.Phone,
-				DisplayName: req.Name,
-			})
-			if err != nil {
-				writeError(w, http.StatusInternalServerError, "internal error")
-				return
-			}
-		}
-
-		// The Shaykh role is pinned to a dev-configured phone number (SHAYKH_PHONE).
-		// It is granted automatically on login and cannot be assigned through any app/admin API.
-		if shaykhPhone != "" && req.Phone == shaykhPhone && user.Role != dbgen.UserRoleShaykh {
-			if promoted, perr := q.UpdateUserRole(r.Context(), dbgen.UpdateUserRoleParams{
-				ID: user.ID, Role: dbgen.UserRoleShaykh,
-			}); perr == nil {
-				user = promoted
-			}
-		}
-
-		accessToken, err := auth.SignToken(secret, uuidString(user.ID), string(user.Role))
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "internal error")
-			return
-		}
-
-		rawBytes := make([]byte, 32)
-		if _, err := rand.Read(rawBytes); err != nil {
-			writeError(w, http.StatusInternalServerError, "internal error")
-			return
-		}
-		refreshRaw := base64.RawURLEncoding.EncodeToString(rawBytes)
-
-		refreshHash, err := bcrypt.GenerateFromPassword([]byte(refreshRaw), bcrypt.DefaultCost)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "internal error")
-			return
-		}
-		rtRow, err := q.CreateRefreshToken(r.Context(), dbgen.CreateRefreshTokenParams{
-			UserID:    user.ID,
-			TokenHash: string(refreshHash),
-			ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(365 * 24 * time.Hour), Valid: true},
-		})
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "internal error")
-			return
-		}
-
-		writeJSON(w, http.StatusOK, map[string]any{
-			"access_token":  accessToken,
-			"refresh_token": uuidString(rtRow.ID) + "." + refreshRaw,
-			"role":          string(user.Role),
-			"display_name":  user.DisplayName,
-			"user_id":       uuidString(user.ID),
-		})
+		completeLogin(w, r, q, secret, shaykhPhone, req.Phone, req.Name)
 	}
 }
 
@@ -318,4 +263,74 @@ func splitRefreshToken(token string) *refreshParts {
 		return nil
 	}
 	return &refreshParts{id: id, raw: raw}
+}
+
+// loginStore is what finishing a login needs from the database.
+type loginStore interface {
+	GetUserByPhone(ctx context.Context, phone string) (dbgen.User, error)
+	CreateUser(ctx context.Context, arg dbgen.CreateUserParams) (dbgen.User, error)
+	UpdateUserRole(ctx context.Context, arg dbgen.UpdateUserRoleParams) (dbgen.User, error)
+	CreateRefreshToken(ctx context.Context, arg dbgen.CreateRefreshTokenParams) (dbgen.RefreshToken, error)
+}
+
+// completeLogin runs after a phone number has been proven: it finds or creates the user, applies
+// the pinned Shaykh role, and answers with an access token and a refresh token.
+func completeLogin(w http.ResponseWriter, r *http.Request, q loginStore, secret, shaykhPhone, phone, name string) {
+	user, err := q.GetUserByPhone(r.Context(), phone)
+	if err != nil {
+		user, err = q.CreateUser(r.Context(), dbgen.CreateUserParams{
+			Phone:       phone,
+			DisplayName: name,
+		})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+	}
+
+	// The Shaykh role is pinned to a dev-configured phone number (SHAYKH_PHONE).
+	// It is granted automatically on login and cannot be assigned through any app/admin API.
+	if shaykhPhone != "" && phone == shaykhPhone && user.Role != dbgen.UserRoleShaykh {
+		if promoted, perr := q.UpdateUserRole(r.Context(), dbgen.UpdateUserRoleParams{
+			ID: user.ID, Role: dbgen.UserRoleShaykh,
+		}); perr == nil {
+			user = promoted
+		}
+	}
+
+	accessToken, err := auth.SignToken(secret, uuidString(user.ID), string(user.Role))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+
+	rawBytes := make([]byte, 32)
+	if _, err := rand.Read(rawBytes); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	refreshRaw := base64.RawURLEncoding.EncodeToString(rawBytes)
+
+	refreshHash, err := bcrypt.GenerateFromPassword([]byte(refreshRaw), bcrypt.DefaultCost)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	rtRow, err := q.CreateRefreshToken(r.Context(), dbgen.CreateRefreshTokenParams{
+		UserID:    user.ID,
+		TokenHash: string(refreshHash),
+		ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(365 * 24 * time.Hour), Valid: true},
+	})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"access_token":  accessToken,
+		"refresh_token": uuidString(rtRow.ID) + "." + refreshRaw,
+		"role":          string(user.Role),
+		"display_name":  user.DisplayName,
+		"user_id":       uuidString(user.ID),
+	})
 }

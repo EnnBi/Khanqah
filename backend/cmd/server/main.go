@@ -17,6 +17,7 @@ import (
 	"khanqah/api/internal/fcm"
 	"khanqah/api/internal/handler"
 	"khanqah/api/internal/middleware"
+	"khanqah/api/internal/msg91"
 	"khanqah/api/internal/sms"
 	"khanqah/api/internal/storage"
 )
@@ -48,6 +49,13 @@ func main() {
 	)
 	if err != nil {
 		log.Fatalf("sms init: %v", err)
+	}
+
+	// Phone OTP login. Without both settings the MSG91 endpoints answer 503 and the older
+	// /auth/otp/* endpoints keep working, so the server can be deployed before MSG91 is set up.
+	msg91Client := msg91.New(os.Getenv("MSG91_WIDGET_ID"), os.Getenv("MSG91_TOKEN"))
+	if !msg91Client.Configured() {
+		log.Println("msg91: MSG91_WIDGET_ID / MSG91_TOKEN not set — /auth/msg91/* disabled")
 	}
 
 	r2, err := storage.NewR2Client(
@@ -91,6 +99,8 @@ func main() {
 		// Auth
 		r.Post("/auth/otp/send", handler.SendOTP(pool, smsSvc))
 		r.Post("/auth/otp/verify", handler.VerifyOTP(pool))
+		r.Post("/auth/msg91/send", handler.SendOTPMSG91(pool, msg91Client))
+		r.Post("/auth/msg91/verify", handler.VerifyOTPMSG91(pool, msg91Client))
 		r.Post("/auth/refresh", handler.RefreshToken(pool))
 
 		// Public
