@@ -76,7 +76,8 @@ class PlaybackNotificationService : Service() {
         val playPauseLabel = if (isPlaying) "Pause" else "Play"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notif_listening)
+            .setSmallIcon(R.drawable.ic_notif_logo)
+            .setColor(getColor(R.color.notif_accent))
             .setContentTitle(title)
             .setContentText(type.replaceFirstChar { it.uppercase() })
             .setContentIntent(openIntent)

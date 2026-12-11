@@ -66,6 +66,10 @@
                 <data android:pathPrefix="/live/" />
             </intent-filter>
         </activity>
+        <!-- Pushes that Firebase shows itself (app closed or in the background) take their icon, tint and channel from here. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notif_logo" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notif_accent" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="khanqah_updates" />
         <!-- No advertising ID in Analytics (see the AD_ID permission removal above). -->
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
     </application>
