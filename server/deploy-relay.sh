@@ -45,7 +45,9 @@ if ! command -v ffmpeg &>/dev/null; then
   apt-get update && apt-get install -y ffmpeg
 fi
 
-# Create systemd service
+# Create the systemd service only the first time. The one on the server also carries the
+# INTERNAL_SECRET the relay needs to save recordings; rewriting it would drop that.
+if [ ! -f /etc/systemd/system/audio-relay.service ]; then
 cat > /etc/systemd/system/audio-relay.service <<EOF
 [Unit]
 Description=Audio Relay WebSocket Server
@@ -64,6 +66,7 @@ Environment=NODE_ENV=production
 [Install]
 WantedBy=multi-user.target
 EOF
+fi
 
 systemctl daemon-reload
 systemctl enable audio-relay
