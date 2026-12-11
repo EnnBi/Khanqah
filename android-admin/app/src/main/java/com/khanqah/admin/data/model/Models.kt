@@ -84,3 +84,14 @@ data class User(
     @SerializedName("display_name") val displayName: String,
     val role: String,
 )
+
+/** One entry of the notification history (GET /notifications). [kind] is live, content or announcement. */
+data class AppNotification(
+    val id: String,
+    val kind: String,
+    @SerializedName("title_en") val titleEn: String,
+    @SerializedName("body_en") val bodyEn: String,
+    @SerializedName("title_ur") val titleUr: String = "",
+    @SerializedName("body_ur") val bodyUr: String = "",
+    @SerializedName("created_at") val createdAt: String? = null,
+)

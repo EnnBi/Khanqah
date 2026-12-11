@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ fun MoreScreen(
     onNavigateCategories: () -> Unit,
     onNavigateBugs: () -> Unit,
     onNavigateSettings: () -> Unit,
+    onNavigateNotifications: () -> Unit,
     onLogout: () -> Unit,
 ) {
     var showLogout by remember { mutableStateOf(false) }
@@ -56,7 +58,9 @@ fun MoreScreen(
         Spacer(Modifier.height(8.dp))
         MoreNavCard(icon = Icons.Outlined.BugReport, title = "Bug Reports",  sub = "View reports from users",       onClick = onNavigateBugs)
         Spacer(Modifier.height(8.dp))
-        MoreNavCard(icon = Icons.Outlined.Notifications, title = "Settings", sub = "Push notification controls",     onClick = onNavigateSettings)
+        MoreNavCard(icon = Icons.Outlined.Notifications, title = "Notifications", sub = "History, and send one to everyone", onClick = onNavigateNotifications)
+        Spacer(Modifier.height(8.dp))
+        MoreNavCard(icon = Icons.Outlined.Settings, title = "Settings", sub = "Push notification controls",     onClick = onNavigateSettings)
 
         Spacer(Modifier.weight(1f))
         Row(

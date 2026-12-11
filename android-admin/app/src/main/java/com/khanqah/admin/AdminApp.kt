@@ -29,6 +29,7 @@ class AdminApp : Application() {
     lateinit var categoryViewModel: CategoryViewModel
     lateinit var homeViewModel: HomeViewModel
     lateinit var settingsViewModel: SettingsViewModel
+    lateinit var notificationsViewModel: com.khanqah.admin.ui.notifications.NotificationsViewModel
 
     override fun onCreate() {
         super.onCreate()
@@ -54,5 +55,8 @@ class AdminApp : Application() {
         categoryViewModel = CategoryViewModel(CategoryRepository(api), notify)
         homeViewModel = HomeViewModel(contentRepo, scheduleRepo, bugRepo)
         settingsViewModel = SettingsViewModel(SettingsRepository(api))
+        notificationsViewModel = com.khanqah.admin.ui.notifications.NotificationsViewModel(
+            com.khanqah.admin.data.repository.NotificationRepository(api), notify,
+        )
     }
 }

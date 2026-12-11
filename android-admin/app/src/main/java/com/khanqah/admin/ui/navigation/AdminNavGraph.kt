@@ -19,6 +19,7 @@ import com.khanqah.admin.ui.content.ContentListScreen
 import com.khanqah.admin.ui.home.HomeScreen
 import com.khanqah.admin.ui.more.MoreScreen
 import com.khanqah.admin.ui.schedule.ScheduleScreen
+import com.khanqah.admin.ui.notifications.NotificationsScreen
 import com.khanqah.admin.ui.settings.SettingsScreen
 import com.khanqah.admin.ui.team.TeamScreen
 import com.khanqah.admin.ui.upload.UploadScreen
@@ -133,6 +134,7 @@ fun AdminNavGraph(app: AdminApp, startDestination: String) {
                     onNavigateCategories = { navController.navigate("categories") },
                     onNavigateBugs       = { navController.navigate("bugs") },
                     onNavigateSettings   = { navController.navigate("settings") },
+                    onNavigateNotifications = { navController.navigate("notifications") },
                     onLogout             = {
                         moreScope.launch {
                             app.authRepo.logout()
@@ -162,6 +164,16 @@ fun AdminNavGraph(app: AdminApp, startDestination: String) {
             composable("bugs") {
                 val reports by app.bugsViewModel.reports.collectAsState()
                 BugsScreen(reports = reports)
+            }
+            composable("notifications") {
+                LaunchedEffect(Unit) { app.notificationsViewModel.refresh() }
+                val items by app.notificationsViewModel.items.collectAsState()
+                val sending by app.notificationsViewModel.sending.collectAsState()
+                NotificationsScreen(
+                    items   = items,
+                    sending = sending,
+                    onSend  = { en, bodyEn, ur, bodyUr, done -> app.notificationsViewModel.send(en, bodyEn, ur, bodyUr, done) },
+                )
             }
             composable("settings") {
                 val settings by app.settingsViewModel.settings.collectAsState()
