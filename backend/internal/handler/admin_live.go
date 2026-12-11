@@ -87,7 +87,7 @@ func StartLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFun
 		writeJSON(w, http.StatusCreated, row)
 
 		if wantsLiveNotification(body.Notify) && notificationEnabled(r.Context(), pool, "broadcast_live") {
-			notifyTopic(r.Context(), fcmClient, "broadcast_live", "Live Now", row.TitleEn+" is now live")
+			announce(r.Context(), q, fcmClient, liveNotice(row))
 		}
 	}
 }

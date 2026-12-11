@@ -48,6 +48,17 @@ func (c *Client) SendToTopic(ctx context.Context, topic, title, body string) err
 // thread_id for deep-linking). Data values must be strings and carry NO message
 // content. No-op if client is nil.
 func (c *Client) SendToTopicWithData(ctx context.Context, topic, title, body string, data map[string]string) error {
+	return c.send(ctx, map[string]any{"topic": topic}, title, body, data)
+}
+
+// SendToConditionWithData is SendToTopicWithData for a topic condition such as
+// "'a' in topics || 'b' in topics": one message per device that matches, however many of the
+// topics it follows. No-op if client is nil.
+func (c *Client) SendToConditionWithData(ctx context.Context, condition, title, body string, data map[string]string) error {
+	return c.send(ctx, map[string]any{"condition": condition}, title, body, data)
+}
+
+func (c *Client) send(ctx context.Context, target map[string]any, title, body string, data map[string]string) error {
 	if c == nil {
 		return nil
 	}
@@ -55,12 +66,10 @@ func (c *Client) SendToTopicWithData(ctx context.Context, topic, title, body str
 	if err != nil {
 		return fmt.Errorf("fcm: get token: %w", err)
 	}
-	message := map[string]any{
-		"topic": topic,
-		"notification": map[string]string{
-			"title": title,
-			"body":  body,
-		},
+	message := target
+	message["notification"] = map[string]string{
+		"title": title,
+		"body":  body,
 	}
 	if len(data) > 0 {
 		message["data"] = data

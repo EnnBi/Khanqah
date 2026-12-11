@@ -281,6 +281,18 @@ type LiveSession struct {
 	SpeakerUr    string             `json:"speaker_ur"`
 }
 
+type Notification struct {
+	ID        pgtype.UUID        `json:"id"`
+	Kind      string             `json:"kind"`
+	TitleEn   string             `json:"title_en"`
+	BodyEn    string             `json:"body_en"`
+	TitleUr   string             `json:"title_ur"`
+	BodyUr    string             `json:"body_ur"`
+	RefID     pgtype.UUID        `json:"ref_id"`
+	SentBy    pgtype.UUID        `json:"sent_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type NotificationSetting struct {
 	Key       string             `json:"key"`
 	Enabled   bool               `json:"enabled"`

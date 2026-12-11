@@ -61,7 +61,7 @@ func CreateContent(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFunc {
 		writeJSON(w, http.StatusCreated, row)
 
 		if notificationEnabled(r.Context(), pool, "content_upload") {
-			notifyTopic(r.Context(), fcmClient, "content_upload", "New Content", row.TitleEn)
+			announce(r.Context(), q, fcmClient, contentNotice(row))
 		}
 	}
 }
@@ -238,7 +238,7 @@ func ApproveContent(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFunc 
 		writeJSON(w, http.StatusOK, row)
 
 		if notificationEnabled(r.Context(), pool, "content_upload") {
-			notifyTopic(r.Context(), fcmClient, "content_upload", "New Content", row.TitleEn)
+			announce(r.Context(), q, fcmClient, contentNotice(row))
 		}
 	}
 }
