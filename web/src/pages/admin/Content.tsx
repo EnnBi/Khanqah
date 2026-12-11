@@ -24,14 +24,30 @@ export default function Content() {
     refetchInterval: status === 'done' ? 2000 : false,
   })
 
+  // Broadcast recordings wait here until an admin approves them. Editors get a 403: none to show.
+  const { data: pending } = useQuery({
+    queryKey: ['admin-content-pending'],
+    queryFn: () => api.get<any[]>('/admin/content/pending').catch(() => [] as any[]),
+  })
+
+  const refreshContent = () => {
+    qc.invalidateQueries({ queryKey: ['admin-content'] })
+    qc.invalidateQueries({ queryKey: ['admin-content-pending'] })
+  }
+
   const del = useMutation({
     mutationFn: (id: string) => api.delete(`/admin/content/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-content'] }); setExpandedId(null) },
+    onSuccess: () => { refreshContent(); setExpandedId(null) },
+  })
+
+  const approve = useMutation({
+    mutationFn: (id: string) => api.post(`/admin/content/${id}/approve`, {}),
+    onSuccess: refreshContent,
   })
 
   const update = useMutation({
     mutationFn: ({ id, ...body }: any) => api.put(`/admin/content/${id}`, body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-content'] }); setExpandedId(null) },
+    onSuccess: () => { refreshContent(); setExpandedId(null) },
   })
 
   function openEdit(item: any) {
@@ -124,6 +140,37 @@ export default function Content() {
           <button onClick={handleUpload} disabled={uploadDisabled} style={{ ...btnStyle, width: '100%', opacity: uploadDisabled ? 0.5 : 1 }}>
             Upload in background
           </button>
+        </div>
+      )}
+
+      {/* Recordings waiting for approval */}
+      {!!pending?.length && (
+        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--gold)', borderRadius: 10, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+          <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--gold)', marginBottom: '0.75rem' }}>
+            Awaiting approval ({pending.length})
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {pending.map((p: any) => (
+              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 180 }}>
+                  <p style={{ color: 'var(--fg)', fontWeight: 500, fontSize: '0.9rem' }}>{p.title_en}</p>
+                  <p style={{ color: 'var(--fg-muted)', fontSize: '0.78rem' }}>
+                    {[categoryName(p.category_id), p.credit_en, p.recorded_on].filter(Boolean).join(' · ')}
+                  </p>
+                  {p.media_url && (
+                    <audio controls preload="none" src={p.media_url} style={{ width: '100%', marginTop: 6, height: 32 }} />
+                  )}
+                </div>
+                <button onClick={() => del.mutate(p.id)} disabled={del.isPending}
+                  style={{ background: 'none', border: '1px solid #e05050', borderRadius: 6, color: '#e05050', fontSize: '0.82rem', padding: '6px 14px', cursor: 'pointer' }}>
+                  Delete
+                </button>
+                <button onClick={() => approve.mutate(p.id)} disabled={approve.isPending} style={{ ...btnStyle, padding: '6px 18px' }}>
+                  Approve
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
