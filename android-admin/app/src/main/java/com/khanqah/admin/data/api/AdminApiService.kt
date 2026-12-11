@@ -29,6 +29,12 @@ interface AdminApiService {
     @DELETE("admin/content/{id}")
     suspend fun deleteContent(@Path("id") id: String)
 
+    @GET("admin/content/pending")
+    suspend fun listPendingContent(): List<Content>
+
+    @POST("admin/content/{id}/approve")
+    suspend fun approveContent(@Path("id") id: String): Content
+
     @GET("categories")
     suspend fun listCategories(): List<Category>
 
@@ -54,7 +60,7 @@ interface AdminApiService {
     suspend fun updateSession(@Path("id") id: String, @Body body: Map<String, Any?>): ScheduledSession
 
     @POST("admin/live/start")
-    suspend fun startLive(@Body body: Map<String, String>): LiveSession
+    suspend fun startLive(@Body body: Map<String, Any?>): LiveSession
 
     @POST("admin/live/end/{id}")
     suspend fun endLive(@Path("id") id: String): LiveSession

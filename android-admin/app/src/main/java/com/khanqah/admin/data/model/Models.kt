@@ -21,6 +21,8 @@ data class Content(
     @SerializedName("recorded_on") val recordedOn: String? = null,
     @SerializedName("credit_en") val creditEn: String? = null,
     @SerializedName("credit_ur") val creditUr: String? = null,
+    /** False for a broadcast recording that is waiting for an admin to approve it. */
+    val published: Boolean = true,
 )
 
 data class Category(

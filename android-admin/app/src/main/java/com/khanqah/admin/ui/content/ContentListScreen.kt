@@ -36,6 +36,7 @@ fun ContentListScreen(
     categories: List<Category>,
     onDelete: (String) -> Unit,
     onUpdate: (id: String, titleEn: String, titleUr: String, creditEn: String, creditUr: String, categoryId: String, recordedOn: String) -> Unit,
+    onApprove: (id: String) -> Unit,
     onUploadClick: () -> Unit,
 ) {
     var expandedId     by remember { mutableStateOf<String?>(null) }
@@ -127,6 +128,9 @@ fun ContentListScreen(
                             Text(item.titleEn, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = AdminCream)
                             val recorded = parseRecordedOn(item.recordedOn)?.display()
                             Text(listOfNotNull(categoryName, item.type, recorded).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = AdminCreamMuted)
+                            if (!item.published) {
+                                Text("Awaiting approval", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = AdminGold)
+                            }
                         }
                         Icon(
                             if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -185,6 +189,19 @@ fun ContentListScreen(
                             if (item.type != "book") {
                                 Spacer(Modifier.height(8.dp))
                                 RecordingDateField(date = editRecordedOn, onChange = { editRecordedOn = it }, colors = fieldColors)
+                            }
+                            if (!item.published) {
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    "Saved from a broadcast. Listeners can't see it until you approve it. Fix the title, speaker or date first if needed, then Save.",
+                                    style = MaterialTheme.typography.bodySmall, color = AdminCreamMuted,
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick  = { onApprove(item.id); expandedId = null },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors   = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminOnGold),
+                                ) { Text("Approve and publish", fontWeight = FontWeight.SemiBold) }
                             }
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -254,8 +254,8 @@ fun HomeScreen(
                 sessions     = sessions,
                 error        = error,
                 onClearError = { liveViewModel.clearError() },
-                onStart      = { categoryId, titleEn, titleUr, speakerEn, speakerUr, record ->
-                    liveViewModel.start(categoryId, titleEn, titleUr, speakerEn, speakerUr, record)
+                onStart      = { categoryId, titleEn, titleUr, speakerEn, speakerUr, record, notify ->
+                    liveViewModel.start(categoryId, titleEn, titleUr, speakerEn, speakerUr, record, notify)
                     showSetupSheet = false
                 },
             )
@@ -270,7 +270,7 @@ private fun LiveSetupSheetContent(
     sessions: List<ScheduledSession>,
     error: String?,
     onClearError: () -> Unit,
-    onStart: (categoryId: String, titleEn: String, titleUr: String, speakerEn: String, speakerUr: String, record: Boolean) -> Unit,
+    onStart: (categoryId: String, titleEn: String, titleUr: String, speakerEn: String, speakerUr: String, record: Boolean, notify: Boolean) -> Unit,
 ) {
     val ctx = LocalContext.current
     var selectedCategory by remember(categories) { mutableStateOf(categories.firstOrNull()) }
@@ -280,18 +280,19 @@ private fun LiveSetupSheetContent(
     var speakerEn by remember { mutableStateOf("") }
     var speakerUr by remember { mutableStateOf("") }
     var recordBroadcast by remember { mutableStateOf(false) }
+    var notifyListeners by remember { mutableStateOf(true) }
 
     val nextSession = remember(sessions) { sessions.nextUpcoming() }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) selectedCategory?.let { onStart(it.id, titleEn, titleUr, speakerEn.trim(), speakerUr.trim(), recordBroadcast) }
+        if (granted) selectedCategory?.let { onStart(it.id, titleEn, titleUr, speakerEn.trim(), speakerUr.trim(), recordBroadcast, notifyListeners) }
     }
 
     fun goLive() {
         val cat = selectedCategory ?: return
         if (titleEn.isBlank()) return
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            onStart(cat.id, titleEn, titleUr, speakerEn.trim(), speakerUr.trim(), recordBroadcast)
+            onStart(cat.id, titleEn, titleUr, speakerEn.trim(), speakerUr.trim(), recordBroadcast, notifyListeners)
         } else {
             permLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -391,11 +392,30 @@ private fun LiveSetupSheetContent(
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Record Broadcast", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = AdminCream)
-                Text("Save as content after broadcast ends", style = MaterialTheme.typography.bodySmall, color = AdminCream.copy(alpha = 0.48f))
+                Text("Saved after the broadcast; listeners see it once an admin approves", style = MaterialTheme.typography.bodySmall, color = AdminCream.copy(alpha = 0.48f))
             }
             Switch(
                 checked         = recordBroadcast,
                 onCheckedChange = { recordBroadcast = it },
+                colors          = SwitchDefaults.colors(checkedTrackColor = AdminGold, checkedThumbColor = AdminBackground),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(AdminSurfaceVar)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Notify listeners", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = AdminCream)
+                Text("Send a \"Live now\" notification when the broadcast starts", style = MaterialTheme.typography.bodySmall, color = AdminCream.copy(alpha = 0.48f))
+            }
+            Switch(
+                checked         = notifyListeners,
+                onCheckedChange = { notifyListeners = it },
                 colors          = SwitchDefaults.colors(checkedTrackColor = AdminGold, checkedThumbColor = AdminBackground),
             )
         }

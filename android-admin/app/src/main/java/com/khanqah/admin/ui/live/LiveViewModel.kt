@@ -56,11 +56,11 @@ class LiveViewModel(private val repo: LiveRepository) : ViewModel() {
 
     fun start(
         categoryId: String, titleEn: String, titleUr: String,
-        speakerEn: String = "", speakerUr: String = "", record: Boolean = false,
+        speakerEn: String = "", speakerUr: String = "", record: Boolean = false, notify: Boolean = true,
     ) = viewModelScope.launch {
         _error.value = null
         try {
-            val session = repo.start(categoryId, titleEn, titleUr, speakerEn, speakerUr)
+            val session = repo.start(categoryId, titleEn, titleUr, speakerEn, speakerUr, notify)
             _currentSession.value = session
             streamer.start(
                 sessionId = session.id,

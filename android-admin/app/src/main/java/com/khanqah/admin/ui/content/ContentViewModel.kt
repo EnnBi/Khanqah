@@ -22,7 +22,12 @@ class ContentViewModel(
     init { refresh() }
 
     fun refresh() {
-        viewModelScope.launch { try { _items.value = repo.listContent() } catch (_: Exception) {} }
+        viewModelScope.launch {
+            try {
+                val published = repo.listContent()
+                _items.value = repo.listPending() + published // recordings to approve come first
+            } catch (_: Exception) {}
+        }
         viewModelScope.launch { try { _categories.value = repo.listCategories() } catch (_: Exception) {} }
     }
 
@@ -34,6 +39,14 @@ class ContentViewModel(
             _items.value = _items.value.map { if (it.id == id) updated else it }
             notify("Content updated")
         } catch (e: Exception) { notify(e.toActionError("update content")) }
+    }
+
+    fun approve(id: String) = viewModelScope.launch {
+        try {
+            repo.approve(id)
+            refresh() // it moves out of the approval group into its place by date
+            notify("Approved. It is now available to listeners")
+        } catch (e: Exception) { notify(e.toActionError("approve recording")) }
     }
 
     fun delete(id: String) = viewModelScope.launch {
