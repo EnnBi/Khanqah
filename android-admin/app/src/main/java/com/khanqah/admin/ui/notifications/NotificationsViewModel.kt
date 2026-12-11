@@ -22,6 +22,15 @@ class NotificationsViewModel(
         try { _items.value = repo.list() } catch (_: Exception) {}
     }
 
+    /** Takes it off the list in every app. A push people already received stays on their phones. */
+    fun delete(id: String) = viewModelScope.launch {
+        try {
+            repo.delete(id)
+            _items.value = _items.value.filter { it.id != id }
+            notify("Notification removed")
+        } catch (e: Exception) { notify(e.toActionError("remove the notification")) }
+    }
+
     /** Sends to every listener with notifications on. [onSent] runs only when it went out. */
     fun send(titleEn: String, bodyEn: String, titleUr: String, bodyUr: String, onSent: () -> Unit) = viewModelScope.launch {
         if (_sending.value) return@launch // a second tap must not send twice

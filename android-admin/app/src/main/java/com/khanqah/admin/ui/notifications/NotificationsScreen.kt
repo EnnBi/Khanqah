@@ -8,8 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +33,7 @@ private const val MAX_BODY = 400
 fun NotificationsScreen(
     items: List<AppNotification>,
     sending: Boolean,
+    onDelete: (id: String) -> Unit,
     onSend: (titleEn: String, bodyEn: String, titleUr: String, bodyUr: String, onSent: () -> Unit) -> Unit,
 ) {
     var showSheet by remember { mutableStateOf(false) }
@@ -39,6 +42,7 @@ fun NotificationsScreen(
     var titleUr by remember { mutableStateOf("") }
     var bodyUr by remember { mutableStateOf("") }
     var confirming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<AppNotification?>(null) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = AdminSurfaceVar, unfocusedContainerColor = AdminSurfaceVar,
@@ -67,6 +71,24 @@ fun NotificationsScreen(
                 }) { Text("Send", color = AdminGold, fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel", color = AdminCreamMuted) } },
+            containerColor = AdminSurface,
+        )
+    }
+
+    deleting?.let { n ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Remove this notification?", color = AdminCream) },
+            text = {
+                Text(
+                    "\"${n.titleEn}\" disappears from the list in every app. People who already received it keep it on their phones.",
+                    color = AdminCreamMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onDelete(n.id); deleting = null }) { Text("Remove", color = AdminCoral, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel", color = AdminCreamMuted) } },
             containerColor = AdminSurface,
         )
     }
@@ -149,13 +171,13 @@ fun NotificationsScreen(
             if (items.isEmpty()) {
                 item { Text("Nothing sent yet.", color = AdminCreamMuted) }
             }
-            items(items, key = { it.id }) { n -> NotificationCard(n) }
+            items(items, key = { it.id }) { n -> NotificationCard(n, onDelete = { deleting = n }) }
         }
     }
 }
 
 @Composable
-private fun NotificationCard(n: AppNotification) {
+private fun NotificationCard(n: AppNotification, onDelete: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -164,11 +186,17 @@ private fun NotificationCard(n: AppNotification) {
             .border(1.dp, AdminBorder, RoundedCornerShape(12.dp))
             .padding(14.dp),
     ) {
-        Text(
-            listOfNotNull(kindLabel(n.kind), formatSent(n.createdAt)).joinToString(" · "),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = if (n.kind == "announcement") AdminGold else AdminCreamMuted,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                listOfNotNull(kindLabel(n.kind), formatSent(n.createdAt)).joinToString(" · "),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (n.kind == "announcement") AdminGold else AdminCreamMuted,
+            )
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Remove", tint = AdminCoral, modifier = Modifier.size(18.dp))
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Text(n.titleEn, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = AdminCream)
         Text(n.bodyEn, style = MaterialTheme.typography.bodyMedium, color = AdminCreamMuted)
@@ -182,6 +210,7 @@ private fun NotificationCard(n: AppNotification) {
 
 private fun kindLabel(kind: String) = when (kind) {
     "live" -> "Live alert"
+    "live_ended" -> "Broadcast ended"
     "content" -> "New content"
     else -> "Announcement"
 }

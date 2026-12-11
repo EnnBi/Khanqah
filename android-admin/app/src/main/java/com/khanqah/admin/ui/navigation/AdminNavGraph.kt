@@ -172,6 +172,7 @@ fun AdminNavGraph(app: AdminApp, startDestination: String) {
                 NotificationsScreen(
                     items   = items,
                     sending = sending,
+                    onDelete = { app.notificationsViewModel.delete(it) },
                     onSend  = { en, bodyEn, ur, bodyUr, done -> app.notificationsViewModel.send(en, bodyEn, ur, bodyUr, done) },
                 )
             }

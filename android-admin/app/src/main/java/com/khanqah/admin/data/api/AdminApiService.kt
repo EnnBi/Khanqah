@@ -32,6 +32,9 @@ interface AdminApiService {
     @GET("notifications")
     suspend fun listNotifications(@Query("limit") limit: Int = 50): List<AppNotification>
 
+    @DELETE("admin/notifications/{id}")
+    suspend fun deleteNotification(@Path("id") id: String)
+
     @POST("admin/notifications/send")
     suspend fun sendNotification(@Body body: Map<String, String>): AppNotification
 
