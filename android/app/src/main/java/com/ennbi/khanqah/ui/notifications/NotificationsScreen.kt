@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -169,6 +170,7 @@ private fun NotificationRow(n: AppNotification, ur: Boolean, onClick: (() -> Uni
 
 private fun kindIcon(kind: String): ImageVector = when (kind) {
     "live" -> Icons.Filled.GraphicEq
+    "live_ended" -> Icons.Filled.StopCircle
     "content" -> Icons.Filled.LibraryMusic
     else -> Icons.Filled.Campaign
 }
