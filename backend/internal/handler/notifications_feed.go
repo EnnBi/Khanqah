@@ -189,6 +189,7 @@ func ListNotifications(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 		rows, err := q.ListNotifications(r.Context(), dbgen.ListNotificationsParams{Limit: limit, Offset: offset})
 		if err != nil {
+			log.Printf("list notifications: %v", err)
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
@@ -228,6 +229,7 @@ func sendAnnouncement(store notificationStore, sender pushSender) http.HandlerFu
 		n := announcementNotice(req, sentBy)
 		row, err := n.record(r.Context(), store)
 		if err != nil {
+			log.Printf("send announcement: %v", err)
 			// Nothing was sent: the admin can safely try again.
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return

@@ -42,4 +42,19 @@ for f in $(ls "$DIR"/*.up.sql | sort); do
   { cat "$f"; printf "\nINSERT INTO applied_migrations (name) VALUES ('%s');\n" "$name"; } | psql_ -1 -f -
 done
 
+# This runner connects as postgres, so every table it creates is owned by postgres and the API
+# (which connects as its own role) cannot touch it until it is granted access. The role is
+# read from the API's DATABASE_URL; only the user name is looked at, never printed credentials.
+APP_ROLE=${APP_DB_ROLE:-$(sed -nE 's|^DATABASE_URL=[a-z]+://([^:@/]+).*|\1|p' /etc/khanqah/api.env 2>/dev/null | head -1)}
+# Fall back to whoever owns the older tables.
+[ -n "$APP_ROLE" ] || APP_ROLE=$(psql_ -c "SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'content'")
+if [ -n "$APP_ROLE" ] && [ "$APP_ROLE" != "postgres" ] \
+   && [ -n "$(psql_ -c "SELECT 1 FROM pg_roles WHERE rolname = '$APP_ROLE'")" ]; then
+  psql_ -c "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"$APP_ROLE\""
+  psql_ -c "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO \"$APP_ROLE\""
+  echo "table access granted to $APP_ROLE"
+else
+  echo "no separate API role found; skipping grants"
+fi
+
 echo "migrations up to date"
