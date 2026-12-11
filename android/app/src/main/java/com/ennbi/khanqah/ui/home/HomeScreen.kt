@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -55,6 +56,8 @@ fun HomeScreen(
     onComingSoonClick: (String) -> Unit = {},
     onCategoryTypeClick: (String) -> Unit = {},
     onAskHazrat: () -> Unit = {},
+    unreadNotifications: Int = 0,
+    onNotificationsClick: () -> Unit = {},
 ) {
     val content by viewModel.content.collectAsState(emptyList())
     val live by viewModel.live.collectAsState()
@@ -113,6 +116,25 @@ fun HomeScreen(
                     .align(Alignment.Center),
                 contentScale = ContentScale.Fit,
             )
+
+            // Notification bell, with the number of notifications not yet opened
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onNotificationsClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                BadgedBox(badge = {
+                    if (unreadNotifications > 0) {
+                        Badge { Text(if (unreadNotifications > 9) "9+" else unreadNotifications.toString()) }
+                    }
+                }) {
+                    Icon(Icons.Outlined.Notifications, contentDescription = "Notifications", tint = gold)
+                }
+            }
 
             // Subtitle pinned to bottom centre
             Row(

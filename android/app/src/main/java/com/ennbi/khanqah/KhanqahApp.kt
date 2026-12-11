@@ -31,6 +31,7 @@ class KhanqahApp : Application() {
     lateinit var settingsStore: com.ennbi.khanqah.data.SettingsStore
     lateinit var authViewModel: AuthViewModel
     lateinit var homeViewModel: HomeViewModel
+    lateinit var notificationsViewModel: com.ennbi.khanqah.ui.notifications.NotificationsViewModel
     lateinit var libraryViewModel: LibraryViewModel
     val nowPlayingManager = NowPlayingManager()
     val liveStreamPlayer = LiveStreamPlayer()
@@ -49,6 +50,7 @@ class KhanqahApp : Application() {
             if (settingsStore.notificationsEnabled.first()) {
                 FirebaseMessaging.getInstance().subscribeToTopic("broadcast_live")
                 FirebaseMessaging.getInstance().subscribeToTopic("content_upload")
+                FirebaseMessaging.getInstance().subscribeToTopic("announcements")
             }
         }
         val db = AppDatabase.getInstance(this)
@@ -72,6 +74,7 @@ class KhanqahApp : Application() {
         }
         authViewModel = AuthViewModel(authRepo)
         homeViewModel = HomeViewModel(contentRepo, apiClient.service)
+        notificationsViewModel = com.ennbi.khanqah.ui.notifications.NotificationsViewModel(apiClient.service, settingsStore)
         libraryViewModel = LibraryViewModel(categoryRepo, contentRepo)
         CoroutineScope(Dispatchers.IO).launch {
             if (authRepo.isLoggedIn()) onLoggedIn()
@@ -93,7 +96,7 @@ class KhanqahApp : Application() {
         CoroutineScope(Dispatchers.IO).launch {
             settingsStore.setNotificationsEnabled(on)
             val fm = FirebaseMessaging.getInstance()
-            listOf("broadcast_live", "content_upload").forEach {
+            listOf("broadcast_live", "content_upload", "announcements").forEach {
                 if (on) fm.subscribeToTopic(it) else fm.unsubscribeFromTopic(it)
             }
         }

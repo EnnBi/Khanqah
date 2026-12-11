@@ -67,6 +67,7 @@ sealed class Screen(val route: String) {
     object Live         : Screen("live")
     object LiveEnded    : Screen("live_ended")
     object Profile      : Screen("profile")
+    object Notifications : Screen("notifications")
     object Player       : Screen("player/{contentId}") {
         fun route(id: String) = "player/$id"
     }
@@ -385,6 +386,8 @@ fun AppNavGraph(
                     // Ask Hazrat is hidden for the Play Store launch — route the tile to the
                     // existing "Coming Soon" screen. The QA feature code stays intact for later.
                     onAskHazrat = { navController.navigate(Screen.ComingSoon.route(if (isUrdu) "حضرت سے سوال" else "Ask Hazrat")) },
+                    unreadNotifications = app.notificationsViewModel.unread.collectAsState().value,
+                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                     onCategoryTypeClick = { query ->
                         val cat = libraryViewModel.categories.value.firstOrNull { c ->
                             c.type.equals(query, ignoreCase = true) ||
@@ -482,6 +485,15 @@ fun AppNavGraph(
             composable(Screen.ComingSoon.route) { backStack ->
                 val title = backStack.arguments?.getString("title")?.decodeUrl() ?: ""
                 ComingSoonScreen(title = title)
+            }
+            composable(Screen.Notifications.route) {
+                com.ennbi.khanqah.ui.notifications.NotificationsScreen(
+                    viewModel = app.notificationsViewModel,
+                    liveNow = liveSession != null,
+                    onBack = { navController.popBackStack() },
+                    onContentClick = { id -> navController.navigate(Screen.Player.route(id)) },
+                    onLiveClick = { liveSession?.let { joinLive(it) } },
+                )
             }
             composable(Screen.About.route) { backStack ->
                 val title = backStack.arguments?.getString("title")?.decodeUrl() ?: ""

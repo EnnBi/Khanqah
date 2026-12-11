@@ -24,6 +24,12 @@ interface ApiService {
         @Query("offset") offset: Int? = null,
     ): List<Content>?
 
+    @GET("notifications")
+    suspend fun notifications(
+        @Query("limit") limit: Int? = null,
+        @Query("offset") offset: Int? = null,
+    ): List<AppNotification>?
+
     @GET("content/facets")
     suspend fun contentFacets(
         @Query("type") type: String? = null,

@@ -41,6 +41,7 @@ class KhanqahFirebaseMessagingService : FirebaseMessagingService() {
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setSmallIcon(R.drawable.ic_notif_logo)
             .setColor(getColor(R.color.notif_accent))
             .setContentIntent(pi)

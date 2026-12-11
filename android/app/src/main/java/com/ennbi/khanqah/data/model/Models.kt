@@ -89,3 +89,16 @@ data class UpsertProgressRequest(
     @SerializedName("position_seconds") val positionSeconds: Int,
     val completed: Boolean,
 )
+
+/** One entry of the notification history (GET /notifications). [kind] is live, content or announcement. */
+data class AppNotification(
+    val id: String,
+    val kind: String,
+    @SerializedName("title_en") val titleEn: String,
+    @SerializedName("body_en") val bodyEn: String,
+    @SerializedName("title_ur") val titleUr: String = "",
+    @SerializedName("body_ur") val bodyUr: String = "",
+    /** The content or live session this is about, when there is one. */
+    @SerializedName("ref_id") val refId: String? = null,
+    @SerializedName("created_at") val createdAt: String? = null,
+)

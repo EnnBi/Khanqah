@@ -106,3 +106,12 @@ val TYPE_LABELS_UR = mapOf(
 fun typeLabel(type: String, isUrdu: Boolean): String =
     if (isUrdu) TYPE_LABELS_UR[type.lowercase()] ?: type
     else TYPE_LABELS_EN[type.lowercase()] ?: type.replaceFirstChar { it.uppercase() }
+
+// ── Notifications (history) ───────────────────────────────────────────────────
+object NotifStr {
+    const val TITLE_EN    = "Notifications";               const val TITLE_UR    = "اطلاعات"
+    const val EMPTY_EN    = "No notifications yet";        const val EMPTY_UR    = "ابھی کوئی اطلاع نہیں"
+    const val FAILED_EN   = "Couldn't load notifications"; const val FAILED_UR   = "اطلاعات لوڈ نہیں ہو سکیں"
+    const val RETRY_EN    = "Try again";                   const val RETRY_UR    = "دوبارہ کوشش کریں"
+    const val YESTERDAY_EN = "Yesterday";                  const val YESTERDAY_UR = "کل"
+}
