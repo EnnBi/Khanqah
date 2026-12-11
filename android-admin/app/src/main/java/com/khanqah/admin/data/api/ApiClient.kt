@@ -48,8 +48,13 @@ class ApiClient(private val tokenManager: TokenManager) {
                         else tokenManager.saveAccessToken(newAccess)
                     }
                     response.request.newBuilder().header("Authorization", "Bearer $newAccess").build()
+                } catch (e: retrofit2.HttpException) {
+                    // The server looked at the refresh token and refused it: the session is over.
+                    if (e.code() in 400..499) expire() else null
                 } catch (e: Exception) {
-                    expire()
+                    // No connection, a timeout, a lost reply: this says nothing about the session.
+                    // Keep the tokens and let the next request try again, instead of logging out.
+                    null
                 }
             }
         }

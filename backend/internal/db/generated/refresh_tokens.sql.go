@@ -70,3 +70,14 @@ func (q *Queries) GetRefreshToken(ctx context.Context, id pgtype.UUID) (RefreshT
 	)
 	return i, err
 }
+
+const retireRefreshToken = `-- name: RetireRefreshToken :exec
+UPDATE refresh_tokens SET expires_at = LEAST(expires_at, NOW() + INTERVAL '10 minutes') WHERE id = $1
+`
+
+// A refresh token is replaced every time it is used. The old one is kept for a few minutes
+// instead of deleted, so a phone whose connection dropped before it got the reply can retry.
+func (q *Queries) RetireRefreshToken(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, retireRefreshToken, id)
+	return err
+}

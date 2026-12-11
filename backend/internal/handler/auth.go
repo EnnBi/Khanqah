@@ -203,7 +203,7 @@ func RefreshToken(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		if err := q.DeleteRefreshToken(r.Context(), parts.id); err != nil {
+		if err := q.RetireRefreshToken(r.Context(), parts.id); err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
