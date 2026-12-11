@@ -41,6 +41,8 @@ export default function Content() {
       id: item.id,
       title_en: item.title_en,
       title_ur: item.title_ur,
+      credit_en: item.credit_en ?? '',
+      credit_ur: item.credit_ur ?? '',
       category_id: item.category_id,
       type: item.type,
       media_url: item.media_url,
@@ -154,6 +156,10 @@ export default function Content() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <input value={editForm.title_en} onChange={e => setEditForm((f: any) => ({ ...f, title_en: e.target.value }))} placeholder="Title (English)" style={inputStyle} />
                   <input dir="rtl" value={editForm.title_ur} onChange={e => setEditForm((f: any) => ({ ...f, title_ur: e.target.value }))} placeholder="عنوان (اردو)" style={inputStyle} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                  <input value={editForm.credit_en} onChange={e => setEditForm((f: any) => ({ ...f, credit_en: e.target.value }))} placeholder="Speaker (English) — blank uses Mufti Sahab" style={inputStyle} />
+                  <input dir="rtl" value={editForm.credit_ur} onChange={e => setEditForm((f: any) => ({ ...f, credit_ur: e.target.value }))} placeholder="مقرر (اردو)" style={inputStyle} />
                 </div>
                 <select
                   value={editForm.category_id}

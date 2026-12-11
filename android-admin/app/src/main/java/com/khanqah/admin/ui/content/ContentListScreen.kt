@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.khanqah.admin.data.model.Category
 import com.khanqah.admin.data.model.Content
+import com.khanqah.admin.ui.common.DEFAULT_SPEAKER_EN
+import com.khanqah.admin.ui.common.DEFAULT_SPEAKER_UR
 import com.khanqah.admin.ui.common.RecordingDateField
 import com.khanqah.admin.ui.common.display
 import com.khanqah.admin.ui.common.parseRecordedOn
@@ -33,12 +35,14 @@ fun ContentListScreen(
     items: List<Content>,
     categories: List<Category>,
     onDelete: (String) -> Unit,
-    onUpdate: (id: String, titleEn: String, titleUr: String, categoryId: String, recordedOn: String) -> Unit,
+    onUpdate: (id: String, titleEn: String, titleUr: String, creditEn: String, creditUr: String, categoryId: String, recordedOn: String) -> Unit,
     onUploadClick: () -> Unit,
 ) {
     var expandedId     by remember { mutableStateOf<String?>(null) }
     var editTitleEn    by remember { mutableStateOf("") }
     var editTitleUr    by remember { mutableStateOf("") }
+    var editCreditEn   by remember { mutableStateOf("") }
+    var editCreditUr   by remember { mutableStateOf("") }
     var editCategoryId by remember { mutableStateOf("") }
     var editRecordedOn by remember { mutableStateOf(LocalDate.now()) }
     var confirmDelete  by remember { mutableStateOf<Content?>(null) }
@@ -110,6 +114,8 @@ fun ContentListScreen(
                                     expandedId     = item.id
                                     editTitleEn    = item.titleEn
                                     editTitleUr    = item.titleUr
+                                    editCreditEn   = item.creditEn.orEmpty()
+                                    editCreditUr   = item.creditUr.orEmpty()
                                     editCategoryId = item.categoryId
                                     editRecordedOn = parseRecordedOn(item.recordedOn) ?: LocalDate.now()
                                 }
@@ -140,6 +146,20 @@ fun ContentListScreen(
                             OutlinedTextField(
                                 value = editTitleUr, onValueChange = { editTitleUr = it },
                                 label = { Text("عنوان (اردو)") }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth(), colors = fieldColors,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = editCreditEn, onValueChange = { editCreditEn = it },
+                                label = { Text("Speaker (English)") }, singleLine = true,
+                                placeholder = { Text(DEFAULT_SPEAKER_EN, color = AdminCreamMuted) },
+                                modifier = Modifier.fillMaxWidth(), colors = fieldColors,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = editCreditUr, onValueChange = { editCreditUr = it },
+                                label = { Text("مقرر (اردو)") }, singleLine = true,
+                                placeholder = { Text(DEFAULT_SPEAKER_UR, color = AdminCreamMuted) },
                                 modifier = Modifier.fillMaxWidth(), colors = fieldColors,
                             )
                             Spacer(Modifier.height(8.dp))
@@ -174,7 +194,7 @@ fun ContentListScreen(
                                     border   = androidx.compose.foundation.BorderStroke(1.dp, AdminCoral),
                                 ) { Text("Delete", color = AdminCoral) }
                                 Button(
-                                    onClick  = { onUpdate(item.id, editTitleEn, editTitleUr, editCategoryId, editRecordedOn.toString()); expandedId = null },
+                                    onClick  = { onUpdate(item.id, editTitleEn, editTitleUr, editCreditEn, editCreditUr, editCategoryId, editRecordedOn.toString()); expandedId = null },
                                     modifier = Modifier.weight(1f),
                                     colors   = ButtonDefaults.buttonColors(containerColor = AdminGold, contentColor = AdminOnGold),
                                 ) { Text("Save", fontWeight = FontWeight.SemiBold) }

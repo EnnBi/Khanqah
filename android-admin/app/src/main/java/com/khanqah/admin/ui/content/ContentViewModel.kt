@@ -26,9 +26,11 @@ class ContentViewModel(
         viewModelScope.launch { try { _categories.value = repo.listCategories() } catch (_: Exception) {} }
     }
 
-    fun update(id: String, titleEn: String, titleUr: String, categoryId: String, recordedOn: String) = viewModelScope.launch {
+    fun update(
+        id: String, titleEn: String, titleUr: String, creditEn: String, creditUr: String, categoryId: String, recordedOn: String,
+    ) = viewModelScope.launch {
         try {
-            val updated = repo.updateContent(id, titleEn, titleUr, categoryId, recordedOn)
+            val updated = repo.updateContent(id, titleEn, titleUr, creditEn.trim(), creditUr.trim(), categoryId, recordedOn)
             _items.value = _items.value.map { if (it.id == id) updated else it }
             notify("Content updated")
         } catch (e: Exception) { notify(e.toActionError("update content")) }

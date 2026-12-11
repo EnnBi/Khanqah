@@ -75,3 +75,15 @@ func TestMergeContentUpdate_InvalidJSON(t *testing.T) {
 		t.Error("expected an error for invalid JSON")
 	}
 }
+
+// Editing the speaker is what the admin forms send: both credits, replacing the old ones.
+func TestMergeContentUpdate_SpeakerReplaced(t *testing.T) {
+	got, err := mergeContentUpdate(existingContent(),
+		strings.NewReader(`{"title_en":"T","credit_en":"Mufti Sahab","credit_ur":"مفتی صاحب"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CreditEn == nil || *got.CreditEn != "Mufti Sahab" || got.CreditUr == nil || *got.CreditUr != "مفتی صاحب" {
+		t.Errorf("speaker not replaced: %v / %v", got.CreditEn, got.CreditUr)
+	}
+}

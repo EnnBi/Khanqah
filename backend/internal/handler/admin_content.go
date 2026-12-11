@@ -134,6 +134,12 @@ func UpdateContent(pool *pgxpool.Pool) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		if req.CreditEn != nil { // a speaker cleared on edit falls back to the default, as on upload
+			req.CreditEn = speakerPtrOrDefault(req.CreditEn, defaultSpeakerEn)
+		}
+		if req.CreditUr != nil {
+			req.CreditUr = speakerPtrOrDefault(req.CreditUr, defaultSpeakerUr)
+		}
 		row, err := q.UpdateContent(r.Context(), req)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {

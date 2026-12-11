@@ -19,6 +19,8 @@ data class Content(
     @SerializedName("is_video") val isVideo: Boolean,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("recorded_on") val recordedOn: String? = null,
+    @SerializedName("credit_en") val creditEn: String? = null,
+    @SerializedName("credit_ur") val creditUr: String? = null,
 )
 
 data class Category(

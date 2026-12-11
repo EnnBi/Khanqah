@@ -109,7 +109,7 @@ fun AdminNavGraph(app: AdminApp, startDestination: String) {
                     items        = items,
                     categories   = categories,
                     onDelete     = { app.contentViewModel.delete(it) },
-                    onUpdate     = { id, en, ur, catId, recordedOn -> app.contentViewModel.update(id, en, ur, catId, recordedOn) },
+                    onUpdate     = { id, en, ur, spEn, spUr, catId, recordedOn -> app.contentViewModel.update(id, en, ur, spEn, spUr, catId, recordedOn) },
                     onUploadClick = { navController.navigate("upload") },
                 )
             }
