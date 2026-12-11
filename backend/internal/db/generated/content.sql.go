@@ -14,7 +14,8 @@ import (
 const contentCategoryFacets = `-- name: ContentCategoryFacets :many
 SELECT category_id, COUNT(*)::bigint AS total
 FROM content
-WHERE ($1::content_type IS NULL OR type = $1::content_type)
+WHERE published
+  AND ($1::content_type IS NULL OR type = $1::content_type)
   AND ($2::uuid IS NULL OR category_id = $2::uuid)
 GROUP BY category_id
 `
@@ -55,7 +56,8 @@ SELECT lower(COALESCE(NULLIF(btrim(credit_en), ''), NULLIF(btrim(credit_ur), '')
        COALESCE(MAX(NULLIF(btrim(credit_ur), '')), '')::text AS name_ur,
        COUNT(*)::bigint AS total
 FROM content
-WHERE ($1::content_type IS NULL OR type = $1::content_type)
+WHERE published
+  AND ($1::content_type IS NULL OR type = $1::content_type)
   AND ($2::uuid IS NULL OR category_id = $2::uuid)
 GROUP BY 1
 ORDER BY 1
@@ -102,7 +104,7 @@ const createContent = `-- name: CreateContent :one
 INSERT INTO content (title_en, title_ur, description_en, description_ur, credit_en, credit_ur,
   type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, recorded_on)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-RETURNING id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on
+RETURNING id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published
 `
 
 type CreateContentParams struct {
@@ -161,6 +163,66 @@ func (q *Queries) CreateContent(ctx context.Context, arg CreateContentParams) (C
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.RecordedOn,
+		&i.Published,
+	)
+	return i, err
+}
+
+const createPendingContent = `-- name: CreatePendingContent :one
+INSERT INTO content (title_en, title_ur, credit_en, credit_ur, type, category_id, media_url,
+  duration, file_size, is_video, uploaded_by, published)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, false)
+RETURNING id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published
+`
+
+type CreatePendingContentParams struct {
+	TitleEn    string      `json:"title_en"`
+	TitleUr    string      `json:"title_ur"`
+	CreditEn   *string     `json:"credit_en"`
+	CreditUr   *string     `json:"credit_ur"`
+	Type       ContentType `json:"type"`
+	CategoryID pgtype.UUID `json:"category_id"`
+	MediaUrl   string      `json:"media_url"`
+	Duration   *int32      `json:"duration"`
+	FileSize   *int64      `json:"file_size"`
+	UploadedBy pgtype.UUID `json:"uploaded_by"`
+}
+
+// A broadcast recording: saved unpublished until an admin approves it.
+func (q *Queries) CreatePendingContent(ctx context.Context, arg CreatePendingContentParams) (Content, error) {
+	row := q.db.QueryRow(ctx, createPendingContent,
+		arg.TitleEn,
+		arg.TitleUr,
+		arg.CreditEn,
+		arg.CreditUr,
+		arg.Type,
+		arg.CategoryID,
+		arg.MediaUrl,
+		arg.Duration,
+		arg.FileSize,
+		arg.UploadedBy,
+	)
+	var i Content
+	err := row.Scan(
+		&i.ID,
+		&i.TitleEn,
+		&i.TitleUr,
+		&i.DescriptionEn,
+		&i.DescriptionUr,
+		&i.CreditEn,
+		&i.CreditUr,
+		&i.Type,
+		&i.CategoryID,
+		&i.MediaUrl,
+		&i.ThumbnailUrl,
+		&i.Duration,
+		&i.FileSize,
+		&i.IsVideo,
+		&i.UploadedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.RecordedOn,
+		&i.Published,
 	)
 	return i, err
 }
@@ -175,7 +237,7 @@ func (q *Queries) DeleteContent(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getContent = `-- name: GetContent :one
-SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on FROM content WHERE id = $1
+SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published FROM content WHERE id = $1
 `
 
 func (q *Queries) GetContent(ctx context.Context, id pgtype.UUID) (Content, error) {
@@ -200,12 +262,14 @@ func (q *Queries) GetContent(ctx context.Context, id pgtype.UUID) (Content, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.RecordedOn,
+		&i.Published,
 	)
 	return i, err
 }
 
 const listContent = `-- name: ListContent :many
-SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on FROM content
+SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published FROM content
+WHERE published
 ORDER BY recorded_on DESC, created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -243,6 +307,7 @@ func (q *Queries) ListContent(ctx context.Context, arg ListContentParams) ([]Con
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RecordedOn,
+			&i.Published,
 		); err != nil {
 			return nil, err
 		}
@@ -255,7 +320,7 @@ func (q *Queries) ListContent(ctx context.Context, arg ListContentParams) ([]Con
 }
 
 const listContentByCategory = `-- name: ListContentByCategory :many
-SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on FROM content WHERE category_id = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3
+SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published FROM content WHERE published AND category_id = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3
 `
 
 type ListContentByCategoryParams struct {
@@ -292,6 +357,7 @@ func (q *Queries) ListContentByCategory(ctx context.Context, arg ListContentByCa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RecordedOn,
+			&i.Published,
 		); err != nil {
 			return nil, err
 		}
@@ -304,7 +370,7 @@ func (q *Queries) ListContentByCategory(ctx context.Context, arg ListContentByCa
 }
 
 const listContentByType = `-- name: ListContentByType :many
-SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on FROM content WHERE type = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3
+SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published FROM content WHERE published AND type = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3
 `
 
 type ListContentByTypeParams struct {
@@ -341,6 +407,7 @@ func (q *Queries) ListContentByType(ctx context.Context, arg ListContentByTypePa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RecordedOn,
+			&i.Published,
 		); err != nil {
 			return nil, err
 		}
@@ -352,9 +419,85 @@ func (q *Queries) ListContentByType(ctx context.Context, arg ListContentByTypePa
 	return items, nil
 }
 
+const listPendingContent = `-- name: ListPendingContent :many
+SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published FROM content WHERE NOT published ORDER BY created_at DESC
+`
+
+func (q *Queries) ListPendingContent(ctx context.Context) ([]Content, error) {
+	rows, err := q.db.Query(ctx, listPendingContent)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Content
+	for rows.Next() {
+		var i Content
+		if err := rows.Scan(
+			&i.ID,
+			&i.TitleEn,
+			&i.TitleUr,
+			&i.DescriptionEn,
+			&i.DescriptionUr,
+			&i.CreditEn,
+			&i.CreditUr,
+			&i.Type,
+			&i.CategoryID,
+			&i.MediaUrl,
+			&i.ThumbnailUrl,
+			&i.Duration,
+			&i.FileSize,
+			&i.IsVideo,
+			&i.UploadedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RecordedOn,
+			&i.Published,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const publishContent = `-- name: PublishContent :one
+UPDATE content SET published = true, updated_at = NOW() WHERE id = $1 RETURNING id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published
+`
+
+func (q *Queries) PublishContent(ctx context.Context, id pgtype.UUID) (Content, error) {
+	row := q.db.QueryRow(ctx, publishContent, id)
+	var i Content
+	err := row.Scan(
+		&i.ID,
+		&i.TitleEn,
+		&i.TitleUr,
+		&i.DescriptionEn,
+		&i.DescriptionUr,
+		&i.CreditEn,
+		&i.CreditUr,
+		&i.Type,
+		&i.CategoryID,
+		&i.MediaUrl,
+		&i.ThumbnailUrl,
+		&i.Duration,
+		&i.FileSize,
+		&i.IsVideo,
+		&i.UploadedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.RecordedOn,
+		&i.Published,
+	)
+	return i, err
+}
+
 const searchContent = `-- name: SearchContent :many
-SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on FROM content
-WHERE ($1::content_type IS NULL OR type = $1::content_type)
+SELECT id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published FROM content
+WHERE published
+  AND ($1::content_type IS NULL OR type = $1::content_type)
   AND ($2::uuid IS NULL OR category_id = $2::uuid)
   AND ($3::text IS NULL
        OR strpos(lower(title_en), lower($3::text)) > 0
@@ -419,6 +562,7 @@ func (q *Queries) SearchContent(ctx context.Context, arg SearchContentParams) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RecordedOn,
+			&i.Published,
 		); err != nil {
 			return nil, err
 		}
@@ -436,7 +580,7 @@ UPDATE content SET
   credit_en = $6, credit_ur = $7, type = $8, category_id = $9,
   media_url = $10, thumbnail_url = $11, duration = $12, file_size = $13,
   is_video = $14, recorded_on = $15, updated_at = NOW()
-WHERE id = $1 RETURNING id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on
+WHERE id = $1 RETURNING id, title_en, title_ur, description_en, description_ur, credit_en, credit_ur, type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, created_at, updated_at, recorded_on, published
 `
 
 type UpdateContentParams struct {
@@ -495,6 +639,7 @@ func (q *Queries) UpdateContent(ctx context.Context, arg UpdateContentParams) (C
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.RecordedOn,
+		&i.Published,
 	)
 	return i, err
 }

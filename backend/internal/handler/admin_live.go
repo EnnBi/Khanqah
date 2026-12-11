@@ -44,6 +44,7 @@ func StartLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFun
 			TitleUr    string `json:"title_ur"`
 			SpeakerEn  string `json:"speaker_en"`
 			SpeakerUr  string `json:"speaker_ur"`
+			Notify     *bool  `json:"notify"` // absent = notify, as older apps expect
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.CategoryID == "" {
 			writeError(w, http.StatusBadRequest, "category_id is required")
@@ -85,11 +86,16 @@ func StartLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFun
 		}
 		writeJSON(w, http.StatusCreated, row)
 
-		if notificationEnabled(r.Context(), pool, "broadcast_live") {
+		if wantsLiveNotification(body.Notify) && notificationEnabled(r.Context(), pool, "broadcast_live") {
 			notifyTopic(r.Context(), fcmClient, "broadcast_live", "Live Now", row.TitleEn+" is now live")
 		}
 	}
 }
+
+// wantsLiveNotification is whether the admin who starts a broadcast wants listeners alerted.
+// Apps that predate the choice send nothing and keep the old behaviour. The global
+// broadcast_live setting still has the last word.
+func wantsLiveNotification(notify *bool) bool { return notify == nil || *notify }
 
 // EndLiveSession godoc
 //	@Summary		End live session

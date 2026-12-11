@@ -15,8 +15,8 @@ import (
 )
 
 // FinalizeRecording is called by the audio relay when a recording is complete.
-// It uploads the MP3 from a local temp path to R2, creates a content entry, and
-// updates the live session's recording_url.
+// It uploads the MP3 from a local temp path to R2, creates an unpublished content entry
+// (published once an admin approves it), and updates the live session's recording_url.
 //
 // Secured with X-Internal-Secret header matching INTERNAL_SECRET env var.
 func FinalizeRecording(pool *pgxpool.Pool, r2 *storage.R2Client) http.HandlerFunc {
@@ -92,7 +92,8 @@ func FinalizeRecording(pool *pgxpool.Pool, r2 *storage.R2Client) http.HandlerFun
 		// Create content entry
 		dur := body.DurationSeconds
 		sz := fileSize
-		_, err = q.CreateContent(r.Context(), dbgen.CreateContentParams{
+		// Saved unpublished: listeners only see it once an admin approves it.
+		_, err = q.CreatePendingContent(r.Context(), dbgen.CreatePendingContentParams{
 			TitleEn:    session.TitleEn,
 			TitleUr:    session.TitleUr,
 			CreditEn:   &session.SpeakerEn,
@@ -102,7 +103,6 @@ func FinalizeRecording(pool *pgxpool.Pool, r2 *storage.R2Client) http.HandlerFun
 			MediaUrl:   cdnURL,
 			Duration:   &dur,
 			FileSize:   &sz,
-			IsVideo:    false,
 			UploadedBy: session.StartedBy,
 		})
 		if err != nil {

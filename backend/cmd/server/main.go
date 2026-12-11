@@ -157,6 +157,8 @@ func main() {
 			r.Use(middleware.RequireAuth(jwtSecret))
 			r.Use(middleware.RequireRole("admin"))
 			r.Delete("/admin/content/{id}", handler.DeleteContent(pool))
+			r.Get("/admin/content/pending", handler.ListPendingContent(pool))
+			r.Post("/admin/content/{id}/approve", handler.ApproveContent(pool, fcmClient))
 			r.Delete("/admin/categories/{id}", handler.DeleteCategory(pool))
 			r.Post("/admin/schedule", handler.CreateScheduledSession(pool))
 			r.Put("/admin/schedule/{id}", handler.UpdateScheduledSession(pool))

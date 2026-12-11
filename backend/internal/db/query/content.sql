@@ -1,13 +1,14 @@
 -- name: ListContent :many
 SELECT * FROM content
+WHERE published
 ORDER BY recorded_on DESC, created_at DESC
 LIMIT $1 OFFSET $2;
 
 -- name: ListContentByType :many
-SELECT * FROM content WHERE type = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3;
+SELECT * FROM content WHERE published AND type = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3;
 
 -- name: ListContentByCategory :many
-SELECT * FROM content WHERE category_id = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3;
+SELECT * FROM content WHERE published AND category_id = $1 ORDER BY recorded_on DESC, created_at DESC LIMIT $2 OFFSET $3;
 
 -- name: GetContent :one
 SELECT * FROM content WHERE id = $1;
@@ -17,6 +18,19 @@ INSERT INTO content (title_en, title_ur, description_en, description_ur, credit_
   type, category_id, media_url, thumbnail_url, duration, file_size, is_video, uploaded_by, recorded_on)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 RETURNING *;
+
+-- name: CreatePendingContent :one
+-- A broadcast recording: saved unpublished until an admin approves it.
+INSERT INTO content (title_en, title_ur, credit_en, credit_ur, type, category_id, media_url,
+  duration, file_size, is_video, uploaded_by, published)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, false)
+RETURNING *;
+
+-- name: ListPendingContent :many
+SELECT * FROM content WHERE NOT published ORDER BY created_at DESC;
+
+-- name: PublishContent :one
+UPDATE content SET published = true, updated_at = NOW() WHERE id = $1 RETURNING *;
 
 -- name: UpdateContent :one
 UPDATE content SET
@@ -34,7 +48,8 @@ DELETE FROM content WHERE id = $1;
 -- speaker is the normalised key from ContentSpeakerFacets ('' = no speaker).
 -- Newest first by recording date unless oldest is true.
 SELECT * FROM content
-WHERE (sqlc.narg('type')::content_type IS NULL OR type = sqlc.narg('type')::content_type)
+WHERE published
+  AND (sqlc.narg('type')::content_type IS NULL OR type = sqlc.narg('type')::content_type)
   AND (sqlc.narg('category_id')::uuid IS NULL OR category_id = sqlc.narg('category_id')::uuid)
   AND (sqlc.narg('q')::text IS NULL
        OR strpos(lower(title_en), lower(sqlc.narg('q')::text)) > 0
@@ -55,7 +70,8 @@ SELECT lower(COALESCE(NULLIF(btrim(credit_en), ''), NULLIF(btrim(credit_ur), '')
        COALESCE(MAX(NULLIF(btrim(credit_ur), '')), '')::text AS name_ur,
        COUNT(*)::bigint AS total
 FROM content
-WHERE (sqlc.narg('type')::content_type IS NULL OR type = sqlc.narg('type')::content_type)
+WHERE published
+  AND (sqlc.narg('type')::content_type IS NULL OR type = sqlc.narg('type')::content_type)
   AND (sqlc.narg('category_id')::uuid IS NULL OR category_id = sqlc.narg('category_id')::uuid)
 GROUP BY 1
 ORDER BY 1;
@@ -63,6 +79,7 @@ ORDER BY 1;
 -- name: ContentCategoryFacets :many
 SELECT category_id, COUNT(*)::bigint AS total
 FROM content
-WHERE (sqlc.narg('type')::content_type IS NULL OR type = sqlc.narg('type')::content_type)
+WHERE published
+  AND (sqlc.narg('type')::content_type IS NULL OR type = sqlc.narg('type')::content_type)
   AND (sqlc.narg('category_id')::uuid IS NULL OR category_id = sqlc.narg('category_id')::uuid)
 GROUP BY category_id;

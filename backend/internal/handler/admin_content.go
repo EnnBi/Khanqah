@@ -176,3 +176,69 @@ func DeleteContent(pool *pgxpool.Pool) http.HandlerFunc {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
+
+// ListPendingContent godoc
+//	@Summary		List recordings awaiting approval
+//	@Tags			admin
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Success		200	{array}	object
+//	@Router			/admin/content/pending [get]
+func ListPendingContent(pool *pgxpool.Pool) http.HandlerFunc {
+	q := dbgen.New(pool)
+	return func(w http.ResponseWriter, r *http.Request) {
+		rows, err := q.ListPendingContent(r.Context())
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if rows == nil {
+			rows = []dbgen.Content{}
+		}
+		writeJSON(w, http.StatusOK, rows)
+	}
+}
+
+// ApproveContent godoc
+//	@Summary		Approve a broadcast recording
+//	@Description	Publishes content saved from a broadcast so listeners can see it.
+//	@Tags			admin
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			id	path		string	true	"Content UUID"
+//	@Success		200	{object}	object
+//	@Failure		404	{object}	errorResponse
+//	@Router			/admin/content/{id}/approve [post]
+func ApproveContent(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFunc {
+	q := dbgen.New(pool)
+	return func(w http.ResponseWriter, r *http.Request) {
+		var id pgtype.UUID
+		if err := id.Scan(chi.URLParam(r, "id")); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid id")
+			return
+		}
+		existing, err := q.GetContent(r.Context(), id)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeError(w, http.StatusNotFound, "not found")
+			} else {
+				writeError(w, http.StatusInternalServerError, "internal error")
+			}
+			return
+		}
+		if existing.Published {
+			writeJSON(w, http.StatusOK, existing) // approving twice must not alert listeners twice
+			return
+		}
+		row, err := q.PublishContent(r.Context(), id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		writeJSON(w, http.StatusOK, row)
+
+		if notificationEnabled(r.Context(), pool, "content_upload") {
+			notifyTopic(r.Context(), fcmClient, "content_upload", "New Content", row.TitleEn)
+		}
+	}
+}

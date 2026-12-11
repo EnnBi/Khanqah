@@ -239,6 +239,7 @@ type Content struct {
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 	RecordedOn    pgtype.Date        `json:"recorded_on"`
+	Published     bool               `json:"published"`
 }
 
 type DeviceKey struct {

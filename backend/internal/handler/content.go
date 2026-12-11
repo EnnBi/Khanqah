@@ -158,6 +158,9 @@ func GetContent(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 		row, err := q.GetContent(r.Context(), id)
+		if err == nil && !row.Published {
+			err = pgx.ErrNoRows // a recording awaiting approval is not public yet
+		}
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeError(w, http.StatusNotFound, "not found")
