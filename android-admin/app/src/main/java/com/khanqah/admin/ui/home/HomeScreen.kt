@@ -73,6 +73,7 @@ fun HomeScreen(
         LiveOnAirScreen(
             session       = currentSession!!,
             isStreaming   = isStreaming,
+            error         = error,
             listenerCount = listenerCount,
             onEnd         = { liveViewModel.end(it) },
         )

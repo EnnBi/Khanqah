@@ -45,7 +45,7 @@ import kotlinx.coroutines.delay
 // ── Live on-air full-screen ───────────────────────────────────────────────────
 
 @Composable
-internal fun LiveOnAirScreen(session: LiveSession, isStreaming: Boolean, listenerCount: Int, onEnd: (String) -> Unit) {
+internal fun LiveOnAirScreen(session: LiveSession, isStreaming: Boolean, error: String?, listenerCount: Int, onEnd: (String) -> Unit) {
     val startEpochMs = remember(session.id) {
         session.startedAt?.let {
             runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull()
@@ -95,14 +95,19 @@ internal fun LiveOnAirScreen(session: LiveSession, isStreaming: Boolean, listene
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "ON AIR",
+                    // The session is live on the server, but listeners only hear it while audio is reaching the relay.
+                    if (isStreaming) "ON AIR" else "NOT REACHING LISTENERS",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 12.sp,
                         letterSpacing = 0.20.sp,
                         fontWeight = FontWeight.Medium,
                     ),
-                    color = AdminCoral,
+                    color = if (isStreaming) AdminCoral else AdminError,
                 )
+            }
+            error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = AdminError)
             }
 
             Spacer(Modifier.height(28.dp))

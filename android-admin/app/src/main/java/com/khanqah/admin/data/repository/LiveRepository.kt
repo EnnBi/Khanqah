@@ -5,9 +5,12 @@ import com.khanqah.admin.data.model.Category
 import kotlinx.coroutines.delay
 
 class LiveRepository(private val api: AdminApiService) {
+    /** The live session, or null when nothing is live. A network failure throws instead. */
     suspend fun getCurrent(): com.khanqah.admin.data.model.LiveSession? = try {
         api.getCurrentLive()
-    } catch (_: Exception) { null }
+    } catch (e: retrofit2.HttpException) {
+        if (e.code() == 404) null else throw e
+    }
     suspend fun listCategories(): List<Category> = api.listCategories()
     suspend fun start(
         categoryId: String, titleEn: String, titleUr: String, speakerEn: String, speakerUr: String, notify: Boolean,
@@ -17,7 +20,7 @@ class LiveRepository(private val api: AdminApiService) {
                 "speaker_en" to speakerEn, "speaker_ur" to speakerUr, "notify" to notify,
             ))
         }
-    suspend fun end(id: String) = api.endLive(id)
+    suspend fun end(id: String) = retry(times = 3, delayMs = 2000) { api.endLive(id) }
     suspend fun getListeners(): Int = try { api.getListeners()["listeners"] ?: 0 } catch (_: Exception) { 0 }
 }
 
