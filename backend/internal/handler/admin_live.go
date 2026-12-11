@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -72,6 +73,8 @@ func StartLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFun
 			titleUr = cat.NameUr
 		}
 
+		notifyListeners := wantsLiveNotification(body.Notify) && notificationEnabled(r.Context(), pool, "broadcast_live")
+
 		row, err := q.CreateLiveSession(r.Context(), dbgen.CreateLiveSessionParams{
 			TitleEn:   titleEn,
 			TitleUr:   titleUr,
@@ -79,6 +82,7 @@ func StartLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFun
 			StartedBy: startedBy,
 			SpeakerEn: speakerOrDefault(body.SpeakerEn, defaultSpeakerEn),
 			SpeakerUr: speakerOrDefault(body.SpeakerUr, defaultSpeakerUr),
+			Notified:  notifyListeners,
 		})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal error")
@@ -86,7 +90,7 @@ func StartLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFun
 		}
 		writeJSON(w, http.StatusCreated, row)
 
-		if wantsLiveNotification(body.Notify) && notificationEnabled(r.Context(), pool, "broadcast_live") {
+		if notifyListeners {
 			announce(r.Context(), q, fcmClient, liveNotice(row))
 		}
 	}
@@ -106,15 +110,41 @@ func wantsLiveNotification(notify *bool) bool { return notify == nil || *notify 
 //	@Success		200	{object}	object
 //	@Failure		404	{object}	errorResponse
 //	@Router			/admin/live/end/{id} [post]
-func EndLiveSession(pool *pgxpool.Pool) http.HandlerFunc {
+func EndLiveSession(pool *pgxpool.Pool, fcmClient *fcm.Client) http.HandlerFunc {
 	q := dbgen.New(pool)
+	alertsOn := func(ctx context.Context) bool { return notificationEnabled(ctx, pool, "broadcast_live") }
+	return endLiveSession(q, fcmClient, alertsOn)
+}
+
+type liveEnder interface {
+	notificationStore
+	GetLiveSessionByID(ctx context.Context, id pgtype.UUID) (dbgen.LiveSession, error)
+	EndLiveSession(ctx context.Context, id pgtype.UUID) (dbgen.LiveSession, error)
+}
+
+func endLiveSession(store liveEnder, sender pushSender, alertsOn func(context.Context) bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var id pgtype.UUID
 		if err := id.Scan(chi.URLParam(r, "id")); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid id")
 			return
 		}
-		row, err := q.EndLiveSession(r.Context(), id)
+		existing, err := store.GetLiveSessionByID(r.Context(), id)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeError(w, http.StatusNotFound, "not found")
+			} else {
+				writeError(w, http.StatusInternalServerError, "internal error")
+			}
+			return
+		}
+		if existing.Status == dbgen.LiveSessionStatusEnded {
+			// Ending twice is fine (the admin app retries when its connection is bad) but must
+			// not alert listeners twice.
+			writeJSON(w, http.StatusOK, existing)
+			return
+		}
+		row, err := store.EndLiveSession(r.Context(), id)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeError(w, http.StatusNotFound, "not found")
@@ -124,5 +154,10 @@ func EndLiveSession(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, row)
+
+		// Tell listeners it is over only if they were told it began.
+		if row.Notified && alertsOn(r.Context()) {
+			announce(r.Context(), store, sender, liveEndedNotice(row))
+		}
 	}
 }

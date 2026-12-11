@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	dbgen "khanqah/api/internal/db/generated"
@@ -149,5 +150,44 @@ func TestSendAnnouncement_FeedFailureSendsNothing(t *testing.T) {
 	}
 	if _, sent := push.next(t); sent {
 		t.Error("nothing should have been pushed")
+	}
+}
+
+type fakeDeleter struct {
+	n   int64
+	err error
+}
+
+func (f fakeDeleter) DeleteNotification(context.Context, pgtype.UUID) (int64, error) {
+	return f.n, f.err
+}
+
+func deleteRequest(h http.HandlerFunc, id string) *httptest.ResponseRecorder {
+	rctx := chi.NewRouteContext()
+	rctx.URLParams.Add("id", id)
+	req := httptest.NewRequest(http.MethodDelete, "/admin/notifications/x", nil)
+	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+	rec := httptest.NewRecorder()
+	h(rec, req)
+	return rec
+}
+
+func TestDeleteNotification(t *testing.T) {
+	const id = "11111111-1111-1111-1111-111111111111"
+	for name, tc := range map[string]struct {
+		store fakeDeleter
+		id    string
+		want  int
+	}{
+		"removes it":     {fakeDeleter{n: 1}, id, http.StatusNoContent},
+		"already gone":   {fakeDeleter{n: 0}, id, http.StatusNotFound},
+		"bad id":         {fakeDeleter{n: 1}, "nope", http.StatusBadRequest},
+		"database error": {fakeDeleter{err: errors.New("db down")}, id, http.StatusInternalServerError},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := deleteRequest(deleteNotification(tc.store), tc.id).Code; got != tc.want {
+				t.Errorf("status = %d, want %d", got, tc.want)
+			}
+		})
 	}
 }

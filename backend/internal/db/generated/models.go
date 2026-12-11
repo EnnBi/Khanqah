@@ -279,6 +279,7 @@ type LiveSession struct {
 	Status       LiveSessionStatus  `json:"status"`
 	SpeakerEn    string             `json:"speaker_en"`
 	SpeakerUr    string             `json:"speaker_ur"`
+	Notified     bool               `json:"notified"`
 }
 
 type Notification struct {

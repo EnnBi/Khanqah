@@ -12,8 +12,8 @@ import (
 )
 
 const createLiveSession = `-- name: CreateLiveSession :one
-INSERT INTO live_sessions (title_en, title_ur, stream_url, started_by, speaker_en, speaker_ur)
-VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur
+INSERT INTO live_sessions (title_en, title_ur, stream_url, started_by, speaker_en, speaker_ur, notified)
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur, notified
 `
 
 type CreateLiveSessionParams struct {
@@ -23,6 +23,7 @@ type CreateLiveSessionParams struct {
 	StartedBy pgtype.UUID `json:"started_by"`
 	SpeakerEn string      `json:"speaker_en"`
 	SpeakerUr string      `json:"speaker_ur"`
+	Notified  bool        `json:"notified"`
 }
 
 func (q *Queries) CreateLiveSession(ctx context.Context, arg CreateLiveSessionParams) (LiveSession, error) {
@@ -33,6 +34,7 @@ func (q *Queries) CreateLiveSession(ctx context.Context, arg CreateLiveSessionPa
 		arg.StartedBy,
 		arg.SpeakerEn,
 		arg.SpeakerUr,
+		arg.Notified,
 	)
 	var i LiveSession
 	err := row.Scan(
@@ -47,13 +49,14 @@ func (q *Queries) CreateLiveSession(ctx context.Context, arg CreateLiveSessionPa
 		&i.Status,
 		&i.SpeakerEn,
 		&i.SpeakerUr,
+		&i.Notified,
 	)
 	return i, err
 }
 
 const endCurrentLiveSession = `-- name: EndCurrentLiveSession :one
 UPDATE live_sessions SET status = 'ended', ended_at = NOW()
-WHERE status = 'live' RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur
+WHERE status = 'live' RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur, notified
 `
 
 func (q *Queries) EndCurrentLiveSession(ctx context.Context) (LiveSession, error) {
@@ -71,13 +74,14 @@ func (q *Queries) EndCurrentLiveSession(ctx context.Context) (LiveSession, error
 		&i.Status,
 		&i.SpeakerEn,
 		&i.SpeakerUr,
+		&i.Notified,
 	)
 	return i, err
 }
 
 const endLiveSession = `-- name: EndLiveSession :one
 UPDATE live_sessions SET status = 'ended', ended_at = NOW()
-WHERE id = $1 RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur
+WHERE id = $1 RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur, notified
 `
 
 func (q *Queries) EndLiveSession(ctx context.Context, id pgtype.UUID) (LiveSession, error) {
@@ -95,12 +99,13 @@ func (q *Queries) EndLiveSession(ctx context.Context, id pgtype.UUID) (LiveSessi
 		&i.Status,
 		&i.SpeakerEn,
 		&i.SpeakerUr,
+		&i.Notified,
 	)
 	return i, err
 }
 
 const getCurrentLiveSession = `-- name: GetCurrentLiveSession :one
-SELECT id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur FROM live_sessions WHERE status = 'live' ORDER BY started_at DESC LIMIT 1
+SELECT id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur, notified FROM live_sessions WHERE status = 'live' ORDER BY started_at DESC LIMIT 1
 `
 
 func (q *Queries) GetCurrentLiveSession(ctx context.Context) (LiveSession, error) {
@@ -118,12 +123,13 @@ func (q *Queries) GetCurrentLiveSession(ctx context.Context) (LiveSession, error
 		&i.Status,
 		&i.SpeakerEn,
 		&i.SpeakerUr,
+		&i.Notified,
 	)
 	return i, err
 }
 
 const getLiveSessionByID = `-- name: GetLiveSessionByID :one
-SELECT id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur FROM live_sessions WHERE id = $1
+SELECT id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur, notified FROM live_sessions WHERE id = $1
 `
 
 func (q *Queries) GetLiveSessionByID(ctx context.Context, id pgtype.UUID) (LiveSession, error) {
@@ -141,12 +147,13 @@ func (q *Queries) GetLiveSessionByID(ctx context.Context, id pgtype.UUID) (LiveS
 		&i.Status,
 		&i.SpeakerEn,
 		&i.SpeakerUr,
+		&i.Notified,
 	)
 	return i, err
 }
 
 const setLiveSessionRecordingURL = `-- name: SetLiveSessionRecordingURL :one
-UPDATE live_sessions SET recording_url = $2 WHERE id = $1 RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur
+UPDATE live_sessions SET recording_url = $2 WHERE id = $1 RETURNING id, title_en, title_ur, stream_url, started_by, started_at, ended_at, recording_url, status, speaker_en, speaker_ur, notified
 `
 
 type SetLiveSessionRecordingURLParams struct {
@@ -169,6 +176,7 @@ func (q *Queries) SetLiveSessionRecordingURL(ctx context.Context, arg SetLiveSes
 		&i.Status,
 		&i.SpeakerEn,
 		&i.SpeakerUr,
+		&i.Notified,
 	)
 	return i, err
 }

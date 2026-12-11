@@ -5,3 +5,6 @@ RETURNING *;
 
 -- name: ListNotifications :many
 SELECT * FROM notifications ORDER BY created_at DESC, id LIMIT $1 OFFSET $2;
+
+-- name: DeleteNotification :execrows
+DELETE FROM notifications WHERE id = $1;

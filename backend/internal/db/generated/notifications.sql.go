@@ -52,6 +52,18 @@ func (q *Queries) CreateNotification(ctx context.Context, arg CreateNotification
 	return i, err
 }
 
+const deleteNotification = `-- name: DeleteNotification :execrows
+DELETE FROM notifications WHERE id = $1
+`
+
+func (q *Queries) DeleteNotification(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteNotification, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listNotifications = `-- name: ListNotifications :many
 SELECT id, kind, title_en, body_en, title_ur, body_ur, ref_id, sent_by, created_at FROM notifications ORDER BY created_at DESC, id LIMIT $1 OFFSET $2
 `

@@ -150,7 +150,7 @@ func main() {
 			r.Post("/admin/categories", handler.CreateCategory(pool))
 			r.Put("/admin/categories/{id}", handler.UpdateCategory(pool))
 			r.Post("/admin/live/start", handler.StartLiveSession(pool, fcmClient))
-			r.Post("/admin/live/end/{id}", handler.EndLiveSession(pool))
+			r.Post("/admin/live/end/{id}", handler.EndLiveSession(pool, fcmClient))
 		})
 
 		// Admin only
@@ -160,6 +160,7 @@ func main() {
 			r.Delete("/admin/content/{id}", handler.DeleteContent(pool))
 			r.Get("/admin/content/pending", handler.ListPendingContent(pool))
 			r.Post("/admin/notifications/send", handler.SendAnnouncement(pool, fcmClient))
+			r.Delete("/admin/notifications/{id}", handler.DeleteNotification(pool))
 			r.Post("/admin/content/{id}/approve", handler.ApproveContent(pool, fcmClient))
 			r.Delete("/admin/categories/{id}", handler.DeleteCategory(pool))
 			r.Post("/admin/schedule", handler.CreateScheduledSession(pool))

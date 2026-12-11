@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -23,6 +24,7 @@ import (
 
 const (
 	kindLive         = "live"
+	kindLiveEnded    = "live_ended"
 	kindContent      = "content"
 	kindAnnouncement = "announcement"
 
@@ -102,6 +104,17 @@ func liveNotice(session dbgen.LiveSession) notice {
 		Kind: kindLive, Topic: "broadcast_live", RefID: session.ID,
 		TitleEn: "Live Now", BodyEn: session.TitleEn + " is now live",
 		TitleUr: "براہِ راست", BodyUr: session.TitleUr + " براہِ راست شروع ہو گیا ہے",
+	}
+	n.PushTitle, n.PushBody = n.TitleEn, n.BodyEn
+	return n
+}
+
+// liveEndedNotice is the alert that a broadcast listeners were told about has finished.
+func liveEndedNotice(session dbgen.LiveSession) notice {
+	n := notice{
+		Kind: kindLiveEnded, Topic: "broadcast_live", RefID: session.ID,
+		TitleEn: "Live Ended", BodyEn: session.TitleEn + " has ended",
+		TitleUr: "براہِ راست ختم", BodyUr: session.TitleUr + " ختم ہو گیا ہے",
 	}
 	n.PushTitle, n.PushBody = n.TitleEn, n.BodyEn
 	return n
@@ -236,5 +249,43 @@ func sendAnnouncement(store notificationStore, sender pushSender) http.HandlerFu
 		}
 		n.push(r.Context(), sender, row)
 		writeJSON(w, http.StatusCreated, row)
+	}
+}
+
+type notificationDeleter interface {
+	DeleteNotification(ctx context.Context, id pgtype.UUID) (int64, error)
+}
+
+// DeleteNotification godoc
+//
+//	@Summary		Remove a notification from the history
+//	@Description	Only removes it from the list in the apps; a push people already received stays on their phones.
+//	@Tags			admin
+//	@Security		BearerAuth
+//	@Param			id	path	string	true	"Notification UUID"
+//	@Success		204
+//	@Failure		404	{object}	errorResponse
+//	@Router			/admin/notifications/{id} [delete]
+func DeleteNotification(pool *pgxpool.Pool) http.HandlerFunc {
+	return deleteNotification(dbgen.New(pool))
+}
+
+func deleteNotification(store notificationDeleter) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var id pgtype.UUID
+		if err := id.Scan(chi.URLParam(r, "id")); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid id")
+			return
+		}
+		n, err := store.DeleteNotification(r.Context(), id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if n == 0 {
+			writeError(w, http.StatusNotFound, "not found")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
 }
